@@ -20,7 +20,7 @@ describe('editor.openDiff contract', () => {
     expect(spec.since).toBe(13)
     expect(spec.mutation).toBe(true)
     expect(spec.scope).toBe('any-workspace')
-    expect(PLUGIN_HOST_API_MINOR).toBe(13)
+    expect(PLUGIN_HOST_API_MINOR).toBeGreaterThanOrEqual(13)
     expect(PLUGIN_HOST_API_1_13_SINCE).toBe('1.4.284')
     expect(PLUGIN_HOST_API_MINOR_SINCE[13]).toBe(PLUGIN_HOST_API_1_13_SINCE)
   })

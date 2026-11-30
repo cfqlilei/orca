@@ -197,3 +197,68 @@ it('keeps the call error a plugin sees as a host call failure', async () => {
     run({ workspaceId: 'ws-1', repo: '', path: 'src/a.ts', target: commitOid })
   ).rejects.toBeInstanceOf(PluginHostCallError)
 })
+
+/** The git.remotes binding plus the runtime call it makes, for one prepared call. */
+function gitRemotes(answer?: unknown) {
+  const runtimeRpc = vi.fn().mockResolvedValue(answer)
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the binding reads only the runtimeRpc service.
+  const services = { runtimeRpc } as unknown as PluginHostServices
+  const ctx: PluginHostMethodContext = {
+    pluginId: 'plugin-1',
+    surface: 'worker',
+    services,
+    scope: UNSCOPED_PLUGIN_HOST_CALL
+  }
+  const prepare = (params: Record<string, unknown>) =>
+    PLUGIN_GIT_HOST_HANDLERS['git.remotes'].prepare(params)
+  const run = async (params: Record<string, unknown>) => {
+    const prepared = prepare(params)
+    if (!prepared.ok) {
+      throw new Error(prepared.issue)
+    }
+    return prepared.execute(ctx)
+  }
+  return { runtimeRpc, prepare, run }
+}
+
+describe('git.remotes', () => {
+  it('TC-007-1 reads the workspace repository and returns every URL credential-free', async () => {
+    const { runtimeRpc, run } = gitRemotes([
+      { name: 'origin', url: 'https://user:secret@example.com/org/repo.git' },
+      { name: 'upstream', url: 'git@github.com:org/repo.git' }
+    ])
+
+    const result = await run({ workspaceId: 'ws-1', repo: 'pkg/sub' })
+
+    expect(result).toEqual({
+      value: {
+        remotes: [
+          { name: 'origin', url: 'https://example.com/org/repo.git' },
+          { name: 'upstream', url: 'git@github.com:org/repo.git' }
+        ]
+      }
+    })
+    expect(runtimeRpc).toHaveBeenCalledWith(
+      'git.remotes',
+      { worktree: 'id:ws-1', repoPath: 'pkg/sub' },
+      {}
+    )
+  })
+
+  it('TC-007-2 returns an empty list for a repository without remotes', async () => {
+    const { run } = gitRemotes([])
+
+    await expect(run({ workspaceId: 'ws-1', repo: '' })).resolves.toEqual({
+      value: { remotes: [] }
+    })
+  })
+
+  it('TC-007-3 refuses a repository path that leaves the workspace before the runtime call', async () => {
+    const { runtimeRpc, run } = gitRemotes([])
+
+    await expect(run({ workspaceId: 'ws-1', repo: '../outside' })).rejects.toMatchObject({
+      code: 'invalid_params'
+    })
+    expect(runtimeRpc).not.toHaveBeenCalled()
+  })
+})
