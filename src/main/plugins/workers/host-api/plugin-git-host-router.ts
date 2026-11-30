@@ -1,5 +1,9 @@
-import { posix } from 'node:path'
 import { PluginHostCallError } from './plugin-host-call-scope'
+import { isWorkspaceRelativeRepo } from '../../../../shared/plugins/workers/plugin-host-api-workspace-methods'
+
+// Why shared: the `editor.openDiff` params schema runs the same check before any handler; one
+// implementation keeps the router and the schema from drifting apart.
+export { isWorkspaceRelativeRepo }
 
 /**
  * Where one plugin `git.*` call runs (plan DP-20261129-09 §6.1 "single route").
@@ -97,18 +101,6 @@ export function resolveWorkspaceAddress(
     'unavailable',
     'this workspace lives on an SSH host that this Orca cannot read directly'
   )
-}
-
-/** Whether `repo` is a workspace-root-relative path a plugin may name. */
-export function isWorkspaceRelativeRepo(repo: string): boolean {
-  if (repo === '') {
-    return true
-  }
-  if (repo.startsWith('/') || /^[A-Za-z]:[\\/]/.test(repo) || repo.includes('\\')) {
-    return false
-  }
-  const normalized = posix.normalize(repo)
-  return normalized !== '..' && !normalized.startsWith('../')
 }
 
 /**

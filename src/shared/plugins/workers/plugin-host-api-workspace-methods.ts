@@ -1,3 +1,4 @@
+import { posix } from 'node:path'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
@@ -234,6 +235,18 @@ export function isPluginWorkspaceRelativePath(path: string): boolean {
     segments.every((segment) => segment !== '..') &&
     segments.some((segment) => segment !== '' && segment !== '.')
   )
+}
+
+/** Whether `repo` is a workspace-root-relative path a plugin may name. */
+export function isWorkspaceRelativeRepo(repo: string): boolean {
+  if (repo === '') {
+    return true
+  }
+  if (repo.startsWith('/') || /^[A-Za-z]:[\\/]/.test(repo) || repo.includes('\\')) {
+    return false
+  }
+  const normalized = posix.normalize(repo)
+  return normalized !== '..' && !normalized.startsWith('../')
 }
 
 const editorOpenParams = lazyZodSchema(() =>
