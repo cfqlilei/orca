@@ -95,7 +95,9 @@ export function openWorkspaceDiff(
   const filePath = workspaceFilePath(workspace.root, relativePath)
   const state = useAppStore.getState()
   if (source.kind === 'worktree') {
-    state.openDiff(workspace.id, filePath, relativePath, detectLanguage(filePath), source.staged)
+    state.openDiff(workspace.id, filePath, relativePath, detectLanguage(filePath), source.staged, {
+      repoPath: repo
+    })
     return { requestId, ok: true }
   }
   state.openCommitDiff(
@@ -108,7 +110,8 @@ export function openWorkspaceDiff(
       oldPath: source.entry.oldPath
     },
     source.compare,
-    detectLanguage(filePath)
+    detectLanguage(filePath),
+    { repoPath: repo }
   )
   return { requestId, ok: true }
 }
