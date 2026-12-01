@@ -6,6 +6,11 @@ export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(baseVersion)) {
     throw new Error(`Package version is not valid semver: ${baseVersion}`)
   }
+  // A cfq build version already carries its own identity and serial; stamping it would make the
+  // package version differ from the tag and the About window.
+  if (baseVersion.includes('-cfq.')) {
+    return baseVersion
+  }
   if (!Number.isSafeInteger(timestamp) || timestamp <= 0) {
     throw new Error('Local build timestamp is invalid.')
   }
