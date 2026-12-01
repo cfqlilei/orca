@@ -4,6 +4,7 @@ import type { PluginGitHostRelay } from '../workers/host-api/plugin-host-git-bin
 import {
   createPluginGitHostRelay,
   PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
+  PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS,
   type PluginGitHostRelayDeps
 } from './plugin-git-host-relay'
 
@@ -81,5 +82,25 @@ describe('createPluginGitHostRelay', () => {
       }
     })
     await expect(found.callRuntimeEnvironment('env-1', 'git.history', {})).rejects.toBe(failure)
+  })
+
+  it('TC-009-1 正常：四个写方法使用 120 秒超时', async () => {
+    for (const method of ['git.fetch', 'git.pull', 'git.createBranch', 'git.switchBranch']) {
+      const call = vi.fn<RelayCall>(async () => reply({ ok: true }))
+      const found = relay({ call })
+
+      await found.callRuntimeEnvironment('env-1', method, { worktree: 'id:a' })
+
+      expect(call).toHaveBeenCalledWith(
+        userDataPath,
+        'env-1',
+        method,
+        { worktree: 'id:a' },
+        PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS,
+        undefined,
+        undefined,
+        {}
+      )
+    }
   })
 })
