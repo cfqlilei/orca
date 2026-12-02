@@ -31,6 +31,7 @@ import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent
 import { isTuiAgentEnabled } from '../../../../shared/agent-launch/catalog/tui-agent-selection'
 import { OrchestrationError } from '../../orchestration/orchestration-error'
 import { resolveLocalWindowsAgentStartupShell } from '../../../../shared/shell/launch/windows-terminal-shell'
+import { resolveEffectiveWindowsTerminalShellAsync } from '../../../pty/shell-startup/git-bash'
 import {
   resolveStartupShell,
   type AgentStartupShell
@@ -152,9 +153,8 @@ export abstract class OrcaRuntimeWithGetTerminalInteractiveWait extends OrcaRunt
   }
 
   /** The raw worktree id a paired server knows the row carrying `instanceId` by; null when unknown. */
-  pairedWorktreeId(hostId: ExecutionHostId, instanceId: string): string | null {
-    return this.pairedWorkspaceContexts?.pairedWorktreeId?.(hostId, instanceId) ?? null
-  }
+  pairedWorktreeId = (hostId: ExecutionHostId, instanceId: string): string | null =>
+    this.pairedWorkspaceContexts?.pairedWorktreeId?.(hostId, instanceId) ?? null
 
   /** The workspace the stored session focuses; null on the start screen, never another tab's. */
   async resolveActiveWorktreeContext(): Promise<ActiveWorkspaceContext | null> {
@@ -255,7 +255,11 @@ export abstract class OrcaRuntimeWithGetTerminalInteractiveWait extends OrcaRunt
       resolveLocalWindowsAgentStartupShell({
         platform,
         isRemote: Boolean(workspace.connectionId),
-        terminalWindowsShell: this.store?.getSettings().terminalWindowsShell
+        terminalWindowsShell: workspace.connectionId
+          ? undefined
+          : await resolveEffectiveWindowsTerminalShellAsync(
+              this.store?.getSettings().terminalWindowsShell
+            )
       })
     )
     return this.resolveOrchestrationAgentLauncher(selector, platform, shell)
