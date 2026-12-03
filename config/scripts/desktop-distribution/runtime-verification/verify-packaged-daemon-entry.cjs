@@ -52,7 +52,9 @@ function verifyPackagedDaemonEntryBoots(resourcesDir, options = {}) {
   console.log('[verify-packaged-daemon-entry] OK — packaged daemon-entry loads under plain Node')
 }
 
-const TERMINAL_HOST_BOOT_TIMEOUT_MS = 20_000
+// 60s：Apple Silicon 上跑 x64 切片要走 Rosetta，首次执行新签名的克隆体实测 19~26s，
+// 20s 会让本机双架构打包稳定失败（"no daemon token"）。arm64 切片只需 2s，放宽不影响它。
+const TERMINAL_HOST_BOOT_TIMEOUT_MS = 60_000
 // Arithmetic so the shell echoing the typed command cannot satisfy the check.
 const TERMINAL_HOST_BOOT_COMMAND = 'echo "OK $((6*7))" && exit'
 const TERMINAL_HOST_BOOT_OUTPUT = 'OK 42'
