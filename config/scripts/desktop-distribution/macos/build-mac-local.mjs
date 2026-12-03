@@ -2,6 +2,8 @@ import { execFileSync } from 'node:child_process'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
+import { cleanDistArtifacts, describeBuildOutputs, formatBuildSummary } from '../dist-artifacts.mjs'
+
 export function createLocalBuildVersion(baseVersion, timestamp, commit) {
   if (!/^\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(baseVersion)) {
     throw new Error(`Package version is not valid semver: ${baseVersion}`)
@@ -33,13 +35,27 @@ export function getLocalBuildIdentity() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
-  const identity = getLocalBuildIdentity()
+/**
+ * 本地 mac 构建入口：先清空 dist 内 mac 旧产物，再调用 electron-builder，最后打印构建摘要。
+ * 清理失败时直接抛错，electron-builder 不会启动。
+ */
+export function runLocalMacBuild({
+  identity = getLocalBuildIdentity(),
+  execFile = execFileSync,
+  cwd = process.cwd()
+} = {}) {
+  const distDir = resolve(cwd, 'dist')
   console.log(`[build:mac] local update version ${identity.version}`)
-  execFileSync(
+  // 先清空同平台旧产物，保证 dist 只保留本次构建结果
+  const removed = cleanDistArtifacts({ distDir, platform: 'mac' })
+  if (removed.length > 0) {
+    console.log(`[build:mac] 清理旧产物 ${removed.length} 项: ${removed.join(', ')}`)
+  }
+  execFile(
     process.platform === 'win32' ? 'pnpm.cmd' : 'pnpm',
     ['exec', 'electron-builder', '--config', 'config/electron-builder.config.cjs', '--mac'],
     {
+      cwd,
       env: {
         ...process.env,
         ORCA_BUILD_COMMIT: identity.commit,
@@ -48,4 +64,14 @@ if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename
       stdio: 'inherit'
     }
   )
+  console.log(
+    formatBuildSummary({
+      version: identity.version,
+      artifacts: describeBuildOutputs({ distDir, platform: 'mac' })
+    })
+  )
+}
+
+if (process.argv[1] && resolve(process.argv[1]) === resolve(import.meta.filename)) {
+  runLocalMacBuild()
 }
