@@ -3,6 +3,7 @@ import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runt
 import type { PluginGitHostRelay } from '../workers/host-api/plugin-host-git-bindings'
 import {
   createPluginGitHostRelay,
+  PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS,
   PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
   PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS,
   type PluginGitHostRelayDeps
@@ -47,7 +48,7 @@ describe('createPluginGitHostRelay', () => {
     expect(found.resolvePairedWorktreeId('env-1', 'inst-missing')).toBeNull()
   })
 
-  it('TC-RELAY-3 正常：转发成功时返回 result，并带上 15 秒超时与取消信号', async () => {
+  it('TC-RELAY-3 正常：转发成功时返回 result，并带上 15 秒连接预算、60 秒回复预算与取消信号', async () => {
     const call = vi.fn<RelayCall>(async () => reply({ items: [] }))
     const found = relay({ call })
     const signal = new AbortController().signal
@@ -62,8 +63,13 @@ describe('createPluginGitHostRelay', () => {
       PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
       undefined,
       undefined,
-      { signal }
+      { signal, responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS }
     )
+    // options 必须恰为两项：toStrictEqual 会把值为 undefined 的键也算作差异。
+    expect(call.mock.calls[0]?.[7]).toStrictEqual({
+      signal,
+      responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS
+    })
   })
 
   it('TC-RELAY-4 异常：服务端拒绝时抛 PluginHostCallError(unavailable)', async () => {
@@ -84,6 +90,26 @@ describe('createPluginGitHostRelay', () => {
     await expect(found.callRuntimeEnvironment('env-1', 'git.history', {})).rejects.toBe(failure)
   })
 
+  it('TC-RELAY-6 边界：读方法不带 signal 时 options 只含 60 秒回复预算', async () => {
+    const call = vi.fn<RelayCall>(async () => reply({ items: [] }))
+    const found = relay({ call })
+    await found.callRuntimeEnvironment('env-1', 'git.refs', { worktree: 'id:a' })
+    expect(call).toHaveBeenCalledWith(
+      userDataPath,
+      'env-1',
+      'git.refs',
+      { worktree: 'id:a' },
+      PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
+      undefined,
+      undefined,
+      { responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS }
+    )
+    // 无 signal 时 options 不得出现 signal 键。
+    expect(call.mock.calls[0]?.[7]).toStrictEqual({
+      responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS
+    })
+  })
+
   it('TC-009-1 正常：四个写方法使用 120 秒超时', async () => {
     for (const method of ['git.fetch', 'git.pull', 'git.createBranch', 'git.switchBranch']) {
       const call = vi.fn<RelayCall>(async () => reply({ ok: true }))
@@ -101,6 +127,29 @@ describe('createPluginGitHostRelay', () => {
         undefined,
         {}
       )
+      // 写方法不得携带 responseTimeoutMs 键（含 undefined 值）。
+      expect(call.mock.calls[0]?.[7]).toStrictEqual({})
     }
+  })
+
+  it('TC-009-2 边界：写方法带 signal 时 options 只含 signal，不含回复预算', async () => {
+    const call = vi.fn<RelayCall>(async () => reply({ ok: true }))
+    const found = relay({ call })
+    const signal = new AbortController().signal
+
+    await found.callRuntimeEnvironment('env-1', 'git.fetch', { worktree: 'id:a' }, signal)
+
+    expect(call).toHaveBeenCalledWith(
+      userDataPath,
+      'env-1',
+      'git.fetch',
+      { worktree: 'id:a' },
+      PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS,
+      undefined,
+      undefined,
+      { signal }
+    )
+    // 写方法带 signal 时 options 恰为 { signal }。
+    expect(call.mock.calls[0]?.[7]).toStrictEqual({ signal })
   })
 })

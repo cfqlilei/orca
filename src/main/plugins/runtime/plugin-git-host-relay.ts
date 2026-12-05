@@ -2,8 +2,13 @@ import { PluginHostCallError } from '../workers/host-api/plugin-host-call-scope'
 import type { PluginGitHostRelay } from '../workers/host-api/plugin-host-git-bindings'
 import type { RuntimeRpcResponse } from '../../../shared/remote-runtime/rpc/runtime-rpc-envelope'
 
-/** A git read of a paired server: long enough for a cold history walk, short enough to fail. */
+/** A git read of a paired server: connect and handshake only; a slow host still fails in 15s. */
 export const PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS = 15_000
+/**
+ * 读请求发出后的回复预算：大仓库的 history / status 冷启动可超过 15 秒。
+ * 必须小于插件面板请求上限 120000ms（插件 host/api.mjs 的 REQUEST_TIMEOUT_MS）。
+ */
+export const PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS = 60_000
 /** A git write of a paired server: a fetch or pull may transfer a repository's worth of objects. */
 export const PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS = 120_000
 
@@ -31,7 +36,7 @@ export type PluginGitHostRelayDeps = {
     timeoutMs: number,
     expectedPairingRevision: undefined,
     envelope: undefined,
-    options: { signal?: AbortSignal }
+    options: { signal?: AbortSignal; responseTimeoutMs?: number }
   ) => Promise<RuntimeRpcResponse<unknown>>
 }
 
@@ -47,17 +52,20 @@ export function createPluginGitHostRelay(deps: PluginGitHostRelayDeps): PluginGi
     resolvePairedWorktreeId: (environmentId, instanceId) =>
       deps.resolvePairedWorktreeId(environmentId, instanceId),
     async callRuntimeEnvironment(environmentId, method, params, signal) {
+      const write = PLUGIN_GIT_WRITE_METHODS.has(method)
       const response = await deps.callRuntimeEnvironment(
         deps.userDataPath,
         environmentId,
         method,
         params,
-        PLUGIN_GIT_WRITE_METHODS.has(method)
-          ? PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS
-          : PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
+        write ? PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS : PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
         undefined,
         undefined,
-        signal ? { signal } : {}
+        {
+          ...(signal ? { signal } : {}),
+          // 写方法用 120s 总预算，不需要单独回复预算；读方法拆出 60s 回复等待。
+          ...(write ? {} : { responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS })
+        }
       )
       if (!response.ok) {
         throw new PluginHostCallError('unavailable', response.error.message)
