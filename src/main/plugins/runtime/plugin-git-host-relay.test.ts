@@ -82,12 +82,25 @@ describe('createPluginGitHostRelay', () => {
 
   it('TC-RELAY-5 异常：传输失败原样抛出，不回落本机', async () => {
     const failure = new Error('unreachable')
-    const found = relay({
-      call: async () => {
-        throw failure
-      }
+    const call = vi.fn<RelayCall>(async () => {
+      throw failure
     })
+    const found = relay({ call })
     await expect(found.callRuntimeEnvironment('env-1', 'git.history', {})).rejects.toBe(failure)
+    // 失败前调用已带回复预算：异常路径不得回退到不带回复预算的旧参数。
+    expect(call).toHaveBeenCalledWith(
+      userDataPath,
+      'env-1',
+      'git.history',
+      {},
+      PLUGIN_GIT_HOST_RELAY_TIMEOUT_MS,
+      undefined,
+      undefined,
+      { responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS }
+    )
+    expect(call.mock.calls[0]?.[7]).toStrictEqual({
+      responseTimeoutMs: PLUGIN_GIT_HOST_RELAY_RESPONSE_TIMEOUT_MS
+    })
   })
 
   it('TC-RELAY-6 边界：读方法不带 signal 时 options 只含 60 秒回复预算', async () => {
@@ -151,5 +164,27 @@ describe('createPluginGitHostRelay', () => {
     )
     // 写方法带 signal 时 options 恰为 { signal }。
     expect(call.mock.calls[0]?.[7]).toStrictEqual({ signal })
+  })
+
+  it('TC-009-3 异常：写方法服务端拒绝时抛 PluginHostCallError(unavailable)', async () => {
+    const call = vi.fn<RelayCall>(async () => refusal('server refused'))
+    const found = relay({ call })
+
+    await expect(found.callRuntimeEnvironment('env-1', 'git.fetch', {})).rejects.toMatchObject({
+      code: 'unavailable',
+      message: 'server refused'
+    })
+    expect(call).toHaveBeenCalledWith(
+      userDataPath,
+      'env-1',
+      'git.fetch',
+      {},
+      PLUGIN_GIT_HOST_RELAY_WRITE_TIMEOUT_MS,
+      undefined,
+      undefined,
+      {}
+    )
+    // 写方法拒绝路径也不得携带 responseTimeoutMs 键。
+    expect(call.mock.calls[0]?.[7]).toStrictEqual({})
   })
 })
