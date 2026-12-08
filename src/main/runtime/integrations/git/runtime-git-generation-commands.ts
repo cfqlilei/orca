@@ -36,6 +36,7 @@ import {
   runtimeGitRouteForTarget,
   type RuntimeGitCommandHost
 } from './runtime-git-command-target'
+import { gitRepoRootFor } from './runtime-git-repo-path'
 import {
   getRuntimeGitGenerationSettings,
   linkedIssueForTarget,
@@ -57,11 +58,15 @@ function runnableResolvedParams(
 export class RuntimeGitGenerationCommands {
   constructor(private readonly host: RuntimeGitCommandHost) {}
 
+  /** Summarises the staged changes of the repository `repoPath` names; absent is the worktree itself. */
   async generateRuntimeCommitMessage(
     worktreeSelector: string,
-    settingsOverride?: RuntimeCommitMessageSettingsOverride
+    settingsOverride?: RuntimeCommitMessageSettingsOverride,
+    repoPath?: string
   ): Promise<GenerateCommitMessageResult> {
     const target = await this.host.resolveRuntimeGitTarget(worktreeSelector)
+    // Generation only reads the repository, so the lexical containment rule is enough.
+    const repoRoot = gitRepoRootFor(target.worktree.path, repoPath)
     const route = runtimeGitRouteForTarget(target)
     const discoveryHostKey =
       settingsOverride?.commitMessageDiscoveryHostKey ??
@@ -97,7 +102,7 @@ export class RuntimeGitGenerationCommands {
       async (isCanceled) => {
         let context: CommitMessageDraftContext | null
         try {
-          context = await getStagedCommitContext(target.worktree.path, {
+          context = await getStagedCommitContext(repoRoot, {
             ...localGitOptionsForTarget(target),
             admissionTier: 'interactive'
           })

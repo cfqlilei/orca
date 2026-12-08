@@ -1,6 +1,6 @@
 import { PluginHostCallError } from './plugin-host-call-scope'
 import { isWorkspaceRelativeRepo } from '../../../../shared/plugins/workers/plugin-host-api-workspace-methods'
-import { GIT_BULK_WRITE_REPO_PATH_RUNTIME_CAPABILITY } from '../../../../shared/source-control/runtime/source-control-runtime-capabilities'
+import { GIT_REPO_SCOPED_WRITES_RUNTIME_CAPABILITY } from '../../../../shared/source-control/runtime/source-control-runtime-capabilities'
 
 // Why shared: the `editor.openDiff` params schema runs the same check before any handler; one
 // implementation keeps the router and the schema from drifting apart.
@@ -123,9 +123,9 @@ export async function callGitOnWorkspace<T = unknown>(
     params?: Record<string, unknown>
     signal?: AbortSignal
     /**
-     * A write that must land in `repo` itself: a paired server without the repository-scoped bulk
-     * write capability would drop `repoPath` and write the root repository instead, so it is
-     * refused before any write is forwarded (DP-20261208-01 §6.3).
+     * A write that must land in `repo` itself: a paired server without the repository-scoped
+     * write capability would drop `repoPath` and act on the root repository instead, so it is
+     * refused before any write is forwarded (DP-20261208-01 §6.3, DP-20261208-02 §6.3).
      */
     requireRepoPathSupport?: boolean
   }
@@ -159,9 +159,9 @@ export async function callGitOnWorkspace<T = unknown>(
 
 /**
  * Refuses a repository-scoped write when the paired server does not advertise repository-scoped
- * bulk writes: an older server strips the field and stages the root repository instead, so a
- * silent wrong-repository write is worse than the refusal. The status read is not cached: a
- * server can be upgraded or re-paired mid-session, and the answer must describe it as it is now.
+ * writes: an older server strips the field and acts on the root repository instead, so a silent
+ * wrong-repository write is worse than the refusal. The status read is not cached: a server can be
+ * upgraded or re-paired mid-session, and the answer must describe it as it is now.
  */
 async function assertPairedServerAcceptsRepoPath(
   deps: PluginGitHostDeps,
@@ -175,7 +175,7 @@ async function assertPairedServerAcceptsRepoPath(
     capabilities?: readonly string[]
   } | null
   const capabilities = status?.capabilities ?? []
-  if (!capabilities.includes(GIT_BULK_WRITE_REPO_PATH_RUNTIME_CAPABILITY)) {
+  if (!capabilities.includes(GIT_REPO_SCOPED_WRITES_RUNTIME_CAPABILITY)) {
     throw new PluginHostCallError(
       'action_failed',
       'The paired Orca server cannot write a nested repository (update the server), so nothing was changed.'

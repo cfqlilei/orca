@@ -9,9 +9,10 @@ export const GITHUB_COMPLETE_PR_CHECK_OBSERVATION_CAPABILITY =
 export const GITHUB_MARK_PR_READY_RUNTIME_CAPABILITY = 'github.markPRReadyForReview' as const
 export const GITHUB_EXACT_WORK_ITEM_TARGET_RUNTIME_CAPABILITY =
   'github.exact-work-item-target.v1' as const
-// Older servers drop `repoPath` from git.bulkStage/unstage/discard and would write the root
-// repository instead; clients check this capability before addressing a nested one.
-export const GIT_BULK_WRITE_REPO_PATH_RUNTIME_CAPABILITY = 'git.bulkWrites.repoPath.v1' as const
+// Older servers drop `repoPath` from the repository-scoped Git writes (the stage, unstage and
+// discard writes, and the commit) and would act on the root repository instead; clients check
+// this capability before addressing a nested one.
+export const GIT_REPO_SCOPED_WRITES_RUNTIME_CAPABILITY = 'git.repoScopedWrites.v1' as const
 // Hosts with this capability let mobile call github.markPRReadyForReview.
 export const MOBILE_GITHUB_MARK_PR_READY_RUNTIME_CAPABILITY =
   'mobile.github.markPRReadyForReview.v1' as const
@@ -39,7 +40,7 @@ export const SOURCE_CONTROL_RUNTIME_CAPABILITIES = [
   GIT_GRAPH_TAB_CAPABILITY,
   GIT_COMMIT_ACTIONS_CAPABILITY,
   GIT_BLAME_CAPABILITY,
-  GIT_BULK_WRITE_REPO_PATH_RUNTIME_CAPABILITY,
+  GIT_REPO_SCOPED_WRITES_RUNTIME_CAPABILITY,
   GITHUB_COMPLETE_PR_CHECK_OBSERVATION_CAPABILITY,
   GITHUB_EXACT_WORK_ITEM_TARGET_RUNTIME_CAPABILITY,
   ANTIGRAVITY_CONFIGURED_MODEL_RUNTIME_CAPABILITY,
