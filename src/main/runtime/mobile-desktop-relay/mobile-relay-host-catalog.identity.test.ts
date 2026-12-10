@@ -27,7 +27,8 @@ function catalogWith(rows: MobileRelayServerWorktreeRow[]): MobileRelayHostCatal
   const serverRows: ServerWorktreeRows = {
     sync: async () => {},
     refresh: async () => undefined,
-    rows: (environment) => (environment === environmentId ? rows : null)
+    rows: (environment) => (environment === environmentId ? rows : null),
+    sentAt: () => null
   }
   return new MobileRelayHostCatalog({
     hosts,

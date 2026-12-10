@@ -12,9 +12,14 @@ import {
 import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { invalidateGitReadCaches } from '../git-read-cache-invalidation'
 import { waitForIndexLockRelease } from '../status/status-index-lock-wait'
-import { bulkPathspecCommands, literalPathspec } from '../git-pathspec'
+import { bulkPathspecCommands, gitReportedPath, literalPathspec } from '../git-pathspec'
 import { encodeGitPathspecs } from '../../../../shared/git/paths/git-pathspec-stdin'
 import { redoWriteForDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-writes'
+import {
+  listIntentToAddPaths,
+  listTrackedIndexEntries,
+  removeIntentToAddEntries
+} from './intent-to-add-discard'
 
 const DISCARD_WRITE = ['restore', '--worktree'] as const
 
@@ -33,18 +38,14 @@ export async function discardChanges(
       throw new Error(`Path "${filePath}" resolves outside the worktree`)
     }
 
-    let tracked = false
-    try {
-      await gitExecFileAsync(
-        ['ls-files', '--error-unmatch', '--', literalPathspec(filePath, worktreePath, options)],
-        {
-          ...gitOptionsForWorktree(worktreePath, options)
-        }
-      )
-      tracked = true
-    } catch {}
-
-    if (tracked) {
+    const trackedEntries = await listTrackedIndexEntries(worktreePath, [filePath], options)
+    const tracked = trackedEntries.paths.length > 0
+    const emptyIndexEntry = trackedEntries.emptyBlobModes.has(
+      gitReportedPath(filePath, worktreePath, options)
+    )
+    const intentToAdd =
+      emptyIndexEntry && (await listIntentToAddPaths(worktreePath, [filePath], options)).size > 0
+    if (tracked && !intentToAdd) {
       await gitExecFileAsync(
         ['restore', '--worktree', '--', literalPathspec(filePath, worktreePath, options)],
         {
@@ -55,31 +56,23 @@ export async function discardChanges(
       return
     }
 
-    await removeSafeUntrackedDiscardTarget(worktreePath, filePath, (targetPath) =>
-      cleanUntrackedPaths(worktreePath, [targetPath], options)
-    )
+    await removeSafeUntrackedDiscardTarget(worktreePath, filePath, async (targetPath) => {
+      if (intentToAdd) {
+        const removedPaths = await removeIntentToAddEntries(
+          worktreePath,
+          [targetPath],
+          trackedEntries.emptyBlobModes,
+          options
+        )
+        if (removedPaths.length === 0) {
+          return
+        }
+      }
+      await cleanUntrackedPaths(worktreePath, [targetPath], options)
+    })
   } finally {
     invalidateGitReadCaches()
   }
-}
-
-export async function listTrackedPathSpecs(
-  worktreePath: string,
-  filePaths: readonly string[],
-  options: GitRuntimeOptions = {}
-): Promise<string[]> {
-  const trackedPaths: string[] = []
-  const commands = bulkPathspecCommands(['ls-files', '-z', '--'], filePaths, worktreePath, options)
-  for (const args of commands) {
-    const { stdout } = await gitExecFileAsync(args, gitOptionsForWorktree(worktreePath, options))
-    // Iterate instead of spreading: tracked directories can exceed the JS argument limit.
-    for (const trackedPath of stdout.split('\0')) {
-      if (trackedPath) {
-        trackedPaths.push(trackedPath)
-      }
-    }
-  }
-  return trackedPaths
 }
 
 async function cleanUntrackedPaths(
@@ -114,14 +107,40 @@ export async function bulkDiscardChanges(
       }
     }
 
-    const trackedPathSpecs = await listTrackedPathSpecs(worktreePath, filePaths, options)
-    const { trackedPaths, untrackedPaths } = partitionTrackedPathSpecs(filePaths, trackedPathSpecs)
+    const trackedEntries = await listTrackedIndexEntries(worktreePath, filePaths, options)
+    const { trackedPaths, untrackedPaths } = partitionTrackedPathSpecs(
+      filePaths,
+      trackedEntries.paths
+    )
+    const intentToAddCandidates = trackedPaths.filter((filePath) =>
+      trackedEntries.emptyBlobModes.has(gitReportedPath(filePath, worktreePath, options))
+    )
+    const intentToAddPaths =
+      intentToAddCandidates.length > 0
+        ? await listIntentToAddPaths(worktreePath, intentToAddCandidates, options)
+        : new Set<string>()
+    const restorePaths = trackedPaths.filter((filePath) => !intentToAddPaths.has(filePath))
+    const intentToAddList = [...intentToAddPaths]
     await removeSafeUntrackedDiscardTargets(
       worktreePath,
-      untrackedPaths,
-      (targetPaths) => cleanUntrackedPaths(worktreePath, targetPaths, options),
+      [...untrackedPaths, ...intentToAddList],
       async () => {
-        if (trackedPaths.length === 0) {
+        const removedIntentToAddPaths =
+          intentToAddList.length > 0
+            ? await removeIntentToAddEntries(
+                worktreePath,
+                intentToAddList,
+                trackedEntries.emptyBlobModes,
+                options
+              )
+            : []
+        const pathsToClean = [...untrackedPaths, ...removedIntentToAddPaths]
+        if (pathsToClean.length > 0) {
+          await cleanUntrackedPaths(worktreePath, pathsToClean, options)
+        }
+      },
+      async () => {
+        if (restorePaths.length === 0) {
           return
         }
         await gitExecFileAsync(
@@ -129,11 +148,11 @@ export async function bulkDiscardChanges(
           {
             ...gitOptionsForWorktree(worktreePath, options),
             stdin: encodeGitPathspecs(
-              trackedPaths.map((filePath) => literalPathspec(filePath, worktreePath, options))
+              restorePaths.map((filePath) => literalPathspec(filePath, worktreePath, options))
             )
           }
         )
-        await redoWriteForDriveCheckoutSuspects(worktreePath, trackedPaths, DISCARD_WRITE, options)
+        await redoWriteForDriveCheckoutSuspects(worktreePath, restorePaths, DISCARD_WRITE, options)
       }
     )
   } finally {

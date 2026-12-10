@@ -8,15 +8,35 @@ import { callRuntimeRpc } from '../../rpc/calls/runtime-rpc-call'
 import { RuntimeRpcCallError } from '../../rpc/calls/runtime-rpc-result'
 import { GIT_DIFF_TOO_LARGE_CODE } from '../../../../../shared/git/diff/git-diff-transport-budget'
 import { toRuntimeWorktreeSelector } from '../../rpc/targets/runtime-worktree-selector'
+import {
+  getGitDiffEncodingOptions,
+  type GitDiffEncodingOptions
+} from '../../../../../shared/git/diff/git-diff-encoding'
+import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 
-/** Showing a diff tab or its Retry: a user act that may start a stopped WSL distro. Local only. */
-type GitDiffWakeOptions = { wakeWslDistro?: boolean }
+export function gitDiffEncodingFromSettings(
+  settings: Pick<GlobalSettings, 'diffFileEncoding' | 'diffGuessFileEncoding'> | null | undefined
+): GitDiffEncodingOptions {
+  return getGitDiffEncodingOptions(settings?.diffFileEncoding, settings?.diffGuessFileEncoding)
+}
+
+type GitDiffReadOptions = {
+  /** Showing a diff tab or its Retry may start a stopped WSL distro. Local only. */
+  wakeWslDistro?: boolean
+  encoding?: GitDiffEncodingOptions
+}
 
 function localWakeArgs(
   context: RuntimeGitContext,
-  options: GitDiffWakeOptions | undefined
+  options: GitDiffReadOptions | undefined
 ): { wakeWslDistro?: true } {
   return options?.wakeWslDistro && !context.connectionId ? { wakeWslDistro: true } : {}
+}
+
+function encodingArgs(options: GitDiffReadOptions | undefined): {
+  encoding?: GitDiffEncodingOptions
+} {
+  return options?.encoding ? { encoding: options.encoding } : {}
 }
 
 const TOO_LARGE_FOR_CONNECTION: GitDiffResult = {
@@ -51,7 +71,7 @@ export async function getRuntimeGitDiff(
     /** A repository inside the worktree, as a workspace-relative path; absent reads the worktree. */
     repoPath?: string
   },
-  options?: GitDiffWakeOptions
+  options?: GitDiffReadOptions & { taskFolderWorktreeId?: string }
 ): Promise<GitDiffResult> {
   const target = context.target
   if (target.kind === 'local' || !context.worktreeId) {
@@ -64,6 +84,10 @@ export async function getRuntimeGitDiff(
         ...(args.oldPath ? { oldPath: args.oldPath } : {}),
         ...(args.repoPath ? { repoPath: args.repoPath } : {}),
         connectionId: context.connectionId,
+        ...(options?.taskFolderWorktreeId
+          ? { taskFolderWorktreeId: options.taskFolderWorktreeId }
+          : {}),
+        ...encodingArgs(options),
         ...localWakeArgs(context, options)
       })
     )
@@ -72,7 +96,11 @@ export async function getRuntimeGitDiff(
     callRuntimeRpc<GitDiffResult>(
       target,
       'git.diff',
-      { worktree: toRuntimeWorktreeSelector(context.worktreeId), ...args },
+      {
+        worktree: toRuntimeWorktreeSelector(context.worktreeId),
+        ...args,
+        ...encodingArgs(options)
+      },
       { timeoutMs: 15_000 }
     )
   )
@@ -131,7 +159,7 @@ export async function getRuntimeGitBranchDiff(
     filePath: string
     oldPath?: string
   },
-  options?: GitDiffWakeOptions
+  options?: GitDiffReadOptions
 ): Promise<GitDiffResult> {
   const target = context.target
   if (target.kind === 'local' || !context.worktreeId) {
@@ -142,6 +170,7 @@ export async function getRuntimeGitBranchDiff(
         filePath: args.filePath,
         oldPath: args.oldPath,
         connectionId: context.connectionId,
+        ...encodingArgs(options),
         ...localWakeArgs(context, options)
       })
     )
@@ -150,7 +179,11 @@ export async function getRuntimeGitBranchDiff(
     callRuntimeRpc<GitDiffResult>(
       target,
       'git.branchDiff',
-      { worktree: toRuntimeWorktreeSelector(context.worktreeId), ...args },
+      {
+        worktree: toRuntimeWorktreeSelector(context.worktreeId),
+        ...args,
+        ...encodingArgs(options)
+      },
       { timeoutMs: 15_000 }
     )
   )
@@ -166,7 +199,7 @@ export async function getRuntimeGitCommitDiff(
     /** A repository inside the worktree, as a workspace-relative path; absent reads the worktree. */
     repoPath?: string
   },
-  options?: GitDiffWakeOptions
+  options?: GitDiffReadOptions
 ): Promise<GitDiffResult> {
   const target = context.target
   if (target.kind === 'local' || !context.worktreeId) {
@@ -179,6 +212,7 @@ export async function getRuntimeGitCommitDiff(
         oldPath: args.oldPath,
         ...(args.repoPath ? { repoPath: args.repoPath } : {}),
         connectionId: context.connectionId,
+        ...encodingArgs(options),
         ...localWakeArgs(context, options)
       })
     )
@@ -187,7 +221,11 @@ export async function getRuntimeGitCommitDiff(
     callRuntimeRpc<GitDiffResult>(
       target,
       'git.commitDiff',
-      { worktree: toRuntimeWorktreeSelector(context.worktreeId), ...args },
+      {
+        worktree: toRuntimeWorktreeSelector(context.worktreeId),
+        ...args,
+        ...encodingArgs(options)
+      },
       { timeoutMs: 15_000 }
     )
   )
