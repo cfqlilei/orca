@@ -16,6 +16,7 @@ import {
 } from '../navigation/file-explorer-operation-owner'
 import { runFileExplorerExternalImport } from './file-explorer-import-executor'
 import { runWithFinally } from '@/lib/run-with-finally'
+import { getFileExplorerHistoryMark } from './fileExplorerUndoRedo'
 
 export const FILE_EXPLORER_DROP_DIR_ATTRIBUTE = 'data-file-explorer-drop-dir'
 
@@ -35,6 +36,7 @@ type FileExplorerDropDestination =
       worktreePath: string
       destinationDir: string
       guard: FileExplorerOperationGuard
+      historyMark: number
     }
   | { error: unknown }
 
@@ -86,7 +88,8 @@ export function useFileExplorerImport({
       }
       try {
         const guard = captureFileExplorerOperationGuard(worktreeId, operationOwner)
-        return { worktreeId, worktreePath, destinationDir, guard }
+        const historyMark = getFileExplorerHistoryMark()
+        return { worktreeId, worktreePath, destinationDir, guard, historyMark }
       } catch (error) {
         return { error }
       }
@@ -124,6 +127,7 @@ export function useFileExplorerImport({
             refreshDir,
             setSelectedPath,
             getShown: () => shownRef.current,
+            undoBarrierMark: destination.historyMark,
             t
           })
         },

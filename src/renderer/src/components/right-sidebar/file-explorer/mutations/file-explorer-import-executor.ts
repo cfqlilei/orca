@@ -9,6 +9,7 @@ import {
   describeSharedDropFailureReason,
   describeSharedDropSkipReason
 } from '@/lib/files/drop/drop-skip-reason-copy'
+import { dropFileExplorerHistoryThrough } from './fileExplorerUndoRedo'
 
 export type RunFileExplorerExternalImportArgs = {
   worktreeId: string
@@ -20,6 +21,11 @@ export type RunFileExplorerExternalImportArgs = {
   setSelectedPath: (path: string | null) => void
   /** Read the committed scope after the import so a workspace switch cannot select into the wrong tree. */
   getShown: () => { worktreeId: string | null; displayRootPath: string | null }
+  /**
+   * Calls that create files without an undo op (an OS drop) pass the mark taken when the user acted:
+   * Undo must not then pop the previous op and revert an older rename, move or create.
+   */
+  undoBarrierMark?: number
   t: Translate
 }
 
@@ -37,6 +43,7 @@ export async function runFileExplorerExternalImport({
   refreshDir,
   setSelectedPath,
   getShown,
+  undoBarrierMark,
   t
 }: RunFileExplorerExternalImportArgs): Promise<ImportItemResult[]> {
   try {
@@ -56,10 +63,14 @@ export async function runFileExplorerExternalImport({
       { assertCurrent: guard.assertCurrent }
     )
 
+    const imported = results.filter((r) => r.status === 'imported')
+    if (imported.length > 0 && undoBarrierMark !== undefined) {
+      dropFileExplorerHistoryThrough(undoBarrierMark)
+    }
+
     await refreshDir(destinationDir)
 
     // Select the first import without full reveal; watcher refreshes could otherwise move the viewport away from the drop.
-    const imported = results.filter((r) => r.status === 'imported')
     const skipped = results.filter((r) => r.status === 'skipped')
     const failed = results.filter((r) => r.status === 'failed')
 
