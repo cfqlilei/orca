@@ -3,7 +3,10 @@ import type {
   PluginViewRequest
 } from '../../../../../shared/plugins/view/plugin-view-protocol'
 import type { GitBranchChangeStatus } from '../../../../../shared/git/status/git-status-types'
+import type { Worktree } from '../../../../../shared/worktree/types'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
+import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { canonicalWorktreeIdentity } from '../../../../../shared/worktree/identity'
 import { dispatchAppCommand } from '@/lib/app-commands/app-command-dispatch'
 import { openBotHome, readBots, readBotsEnabled } from '@/lib/bot-catalog'
 import { findBotByWorkspace } from '@/components/bots/bot-workspace'
@@ -43,6 +46,32 @@ function toPosixPath(path: string): string {
     .join('/')
 }
 
+/** 窗口中的插件工作区身份：配对远端把自身主机命名为 local，插件却按客户端 runtime:<environment>
+ *  命名同一行；实例号才是 checkout 的稳定身份，精确拼写未命中时按行自身的运行时归属重建客户端身份。
+ *  重建只使用行自己的 runtimeOwnerEnvironmentId，因此不同环境里的同实例不会互相命中。 */
+function findWorktreeByIdentityKey(
+  rows: readonly Worktree[],
+  identityKey: string
+): Worktree | undefined {
+  const exact = rows.find((row) => row.identity?.key === identityKey)
+  if (exact) {
+    return exact
+  }
+  return rows.find((row) => {
+    const environmentId = row.runtimeOwnerEnvironmentId?.trim()
+    const instanceId = row.identity?.instanceId
+    return Boolean(
+      environmentId &&
+      instanceId &&
+      canonicalWorktreeIdentity({
+        worktreeId: row.id,
+        executionHostId: toRuntimeExecutionHostId(environmentId),
+        instanceId
+      }) === identityKey
+    )
+  })
+}
+
 /** A `workspace.list` id (a worktree id, its host-naming `identity:` key, or a folder key) as
  *  this window's workspace id and folder path. */
 function resolveWorkspace(workspaceId: string): { id: string; root: string } | null {
@@ -57,9 +86,7 @@ function resolveWorkspace(workspaceId: string): { id: string; root: string } | n
   const worktrees = selectWorktreesByRepo(state)
   const identity = workspaceId.startsWith('identity:') ? workspaceId.slice(9) : null
   const worktree = identity
-    ? Object.values(worktrees)
-        .flat()
-        .find((entry) => entry.identity?.key === identity)
+    ? findWorktreeByIdentityKey(Object.values(worktrees).flat(), identity)
     : getIndexedWorktreeMap(worktrees).get(workspaceId)
   return worktree ? { id: worktree.id, root: worktree.path } : null
 }

@@ -5,7 +5,8 @@ import { makeTestBot } from '../../../../../shared/bots/bot.test-fixture'
 import { makeFolderWorkspace } from '@/store/folder-workspaces/folder-workspace.test-fixture'
 import { makeWorktree } from '@/store/slices/worktrees/worktree.test-fixture'
 import { folderWorkspaceKey } from '../../../../../shared/workspace/identity/workspace-scope'
-import { openFolderWorkspace } from './plugin-view-host-actions'
+import { createWorktreeIdentity } from '../../../../../shared/worktree/identity'
+import { openFolderWorkspace, openWorkspaceDiff } from './plugin-view-host-actions'
 
 const REPO = 'repo-1'
 const WORKTREE_A = `${REPO}::/work/a`
@@ -91,5 +92,167 @@ describe('openFolderWorkspace', () => {
     const opened = useAppStore.getState()
     expect(opened.activeWorktreeId).toBe(folderWorkspaceKey(FOLDER))
     expect(opened.unifiedTabsByWorktree[folderWorkspaceKey(FOLDER)] ?? []).toHaveLength(0)
+  })
+})
+
+// 配对远端把自身主机命名为 local，而插件按客户端的 runtime:<environment> 拼写身份；
+// 同一 checkout 的实例号一致，窗口必须能识别这两种拼写。
+describe('openWorkspaceDiff paired runtime identity', () => {
+  const PAIRED_WORKTREE = `${REPO}::/work/remote`
+  const PAIRED_WORKSPACE_ID = 'identity:wt2:runtime%3Aenv-1:inst-9'
+  const COMPARE = {
+    commitOid: 'a'.repeat(40),
+    parentOid: 'b'.repeat(40),
+    compareRef: 'c'.repeat(40),
+    baseRef: 'b'.repeat(40)
+  }
+
+  function seedPairedWorktree(overrides: { runtimeOwnerEnvironmentId?: string } = {}): void {
+    useAppStore.setState(useAppStore.getInitialState(), true)
+    useAppStore.setState({
+      worktreesByRepo: {
+        [REPO]: [
+          makeWorktree({
+            id: PAIRED_WORKTREE,
+            repoId: REPO,
+            path: '/work/remote',
+            identity: createWorktreeIdentity({
+              worktreeId: PAIRED_WORKTREE,
+              executionHostId: 'local',
+              instanceId: 'inst-9'
+            }),
+            hostId: 'runtime:env-1',
+            runtimeOwnerEnvironmentId:
+              'runtimeOwnerEnvironmentId' in overrides
+                ? overrides.runtimeOwnerEnvironmentId
+                : 'env-1'
+          })
+        ]
+      }
+    })
+  }
+
+  function spyOpenDiff() {
+    return vi.spyOn(useAppStore.getState(), 'openDiff').mockImplementation(() => {})
+  }
+
+  beforeEach(() => seedPairedWorktree())
+  afterEach(() => vi.restoreAllMocks())
+
+  it('opens the WIP diff of a paired worktree named by the client runtime host', () => {
+    const openDiff = spyOpenDiff()
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: PAIRED_WORKSPACE_ID,
+        repo: '',
+        path: 'a.ts',
+        source: { kind: 'worktree', staged: false }
+      })
+    ).toEqual({ requestId: 'request-1', ok: true })
+    expect(openDiff).toHaveBeenCalledWith(
+      PAIRED_WORKTREE,
+      '/work/remote/a.ts',
+      'a.ts',
+      'typescript',
+      false,
+      { repoPath: '' }
+    )
+  })
+
+  it('opens the commit diff of a paired worktree named by the client runtime host', () => {
+    const openCommitDiff = vi
+      .spyOn(useAppStore.getState(), 'openCommitDiff')
+      .mockImplementation(() => {})
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: PAIRED_WORKSPACE_ID,
+        repo: '',
+        path: 'a.ts',
+        source: {
+          kind: 'commit',
+          compare: COMPARE,
+          entry: { path: 'a.ts', status: 'modified' }
+        }
+      })
+    ).toEqual({ requestId: 'request-1', ok: true })
+    expect(openCommitDiff).toHaveBeenCalledWith(
+      PAIRED_WORKTREE,
+      '/work/remote',
+      { path: 'a.ts', status: 'modified', oldPath: undefined },
+      COMPARE,
+      'typescript',
+      { repoPath: '' }
+    )
+  })
+
+  it('still resolves a local identity by its exact key', () => {
+    useAppStore.setState({
+      worktreesByRepo: {
+        [REPO]: [
+          makeWorktree({
+            id: WORKTREE_A,
+            repoId: REPO,
+            path: '/work/a',
+            identity: createWorktreeIdentity({
+              worktreeId: WORKTREE_A,
+              executionHostId: 'local',
+              instanceId: 'inst-1'
+            })
+          })
+        ]
+      }
+    })
+    const openDiff = spyOpenDiff()
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: 'identity:wt2:local:inst-1',
+        repo: '',
+        path: 'a.ts',
+        source: { kind: 'worktree', staged: false }
+      })
+    ).toEqual({ requestId: 'request-1', ok: true })
+    expect(openDiff).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not match the same instance owned by another runtime environment', () => {
+    const openDiff = spyOpenDiff()
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: 'identity:wt2:runtime%3Aenv-2:inst-9',
+        repo: '',
+        path: 'a.ts',
+        source: { kind: 'worktree', staged: false }
+      })
+    ).toMatchObject({ requestId: 'request-1', ok: false, code: 'workspace_not_found' })
+    expect(openDiff).not.toHaveBeenCalled()
+  })
+
+  it('does not rebuild an identity for a row without a runtime owner', () => {
+    seedPairedWorktree({ runtimeOwnerEnvironmentId: undefined })
+    const openDiff = spyOpenDiff()
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: PAIRED_WORKSPACE_ID,
+        repo: '',
+        path: 'a.ts',
+        source: { kind: 'worktree', staged: false }
+      })
+    ).toMatchObject({ requestId: 'request-1', ok: false, code: 'workspace_not_found' })
+    expect(openDiff).not.toHaveBeenCalled()
   })
 })
