@@ -223,6 +223,41 @@ describe('openWorkspaceDiff paired runtime identity', () => {
     expect(openDiff).toHaveBeenCalledTimes(1)
   })
 
+  it('still resolves a direct SSH identity by its exact key', () => {
+    useAppStore.setState({
+      worktreesByRepo: {
+        [REPO]: [
+          makeWorktree({
+            id: WORKTREE_B,
+            repoId: REPO,
+            path: '/work/b',
+            identity: createWorktreeIdentity({
+              worktreeId: WORKTREE_B,
+              executionHostId: 'ssh:ssh-target-1',
+              instanceId: 'inst-7'
+            }),
+            hostId: 'ssh:ssh-target-1'
+          })
+        ]
+      }
+    })
+    const openDiff = spyOpenDiff()
+
+    expect(
+      openWorkspaceDiff({
+        kind: 'open-diff',
+        requestId: 'request-1',
+        workspaceId: 'identity:wt2:ssh%3Assh-target-1:inst-7',
+        repo: '',
+        path: 'a.ts',
+        source: { kind: 'worktree', staged: false }
+      })
+    ).toEqual({ requestId: 'request-1', ok: true })
+    expect(openDiff).toHaveBeenCalledWith(WORKTREE_B, '/work/b/a.ts', 'a.ts', 'typescript', false, {
+      repoPath: ''
+    })
+  })
+
   it('does not match the same instance owned by another runtime environment', () => {
     const openDiff = spyOpenDiff()
 
