@@ -133,7 +133,20 @@ describe('openWorkspaceDiff paired runtime identity', () => {
   }
 
   function spyOpenDiff() {
-    return vi.spyOn(useAppStore.getState(), 'openDiff').mockImplementation(() => {})
+    const readState = useAppStore.getState
+    const openDiff = vi.fn<ReturnType<typeof useAppStore.getState>['openDiff']>()
+    vi.spyOn(useAppStore, 'getState').mockImplementation(() => ({ ...readState(), openDiff }))
+    return openDiff
+  }
+
+  function spyOpenCommitDiff() {
+    const readState = useAppStore.getState
+    const openCommitDiff = vi.fn<ReturnType<typeof useAppStore.getState>['openCommitDiff']>()
+    vi.spyOn(useAppStore, 'getState').mockImplementation(() => ({
+      ...readState(),
+      openCommitDiff
+    }))
+    return openCommitDiff
   }
 
   beforeEach(() => seedPairedWorktree())
@@ -163,9 +176,7 @@ describe('openWorkspaceDiff paired runtime identity', () => {
   })
 
   it('opens the commit diff of a paired worktree named by the client runtime host', () => {
-    const openCommitDiff = vi
-      .spyOn(useAppStore.getState(), 'openCommitDiff')
-      .mockImplementation(() => {})
+    const openCommitDiff = spyOpenCommitDiff()
 
     expect(
       openWorkspaceDiff({

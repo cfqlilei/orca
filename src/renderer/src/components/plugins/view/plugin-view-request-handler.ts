@@ -40,6 +40,7 @@ import {
   openFolderWorkspace,
   openWorkspaceDiff,
   openWorkspaceFile,
+  pluginEditorOpened,
   runBuiltInAction
 } from './plugin-view-host-actions'
 
@@ -199,7 +200,7 @@ async function openEditor(
     return fail(requestId, PLUGIN_VIEW_NO_WORKSPACE_CODE, NO_EDITOR_WORKSPACE_MESSAGE)
   }
   const openBefore = new Set(useAppStore.getState().openFiles.map((file) => file.id))
-  const fileId = useAppStore.getState().openFile(
+  const fileId = await useAppStore.getState().openFile(
     {
       filePath: workspace.filePath,
       relativePath: workspace.relativePath,
@@ -209,6 +210,9 @@ async function openEditor(
     },
     { preview: false }
   )
+  if (!fileId || (!capture && !(await pluginEditorOpened(workspace.worktreeId, fileId)))) {
+    return fail(requestId, 'editor_unavailable', 'The editor did not open.')
+  }
   useCustomEditorViewStore.getState().setChoice(fileId, editor.key)
   if (!capture) {
     return { requestId, ok: true }
@@ -236,7 +240,7 @@ export async function handlePluginViewRequest(
       case 'capture-chrome':
         return await captureChrome(request)
       case 'open-file':
-        return openWorkspaceFile(request)
+        return await openWorkspaceFile(request)
       case 'open-diff':
         return openWorkspaceDiff(request)
       case 'run-action':

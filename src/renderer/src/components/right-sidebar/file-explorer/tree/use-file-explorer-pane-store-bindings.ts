@@ -1,4 +1,6 @@
 import { useAppStore } from '@/store/index'
+import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { appStoreActions } from '@/store/actions'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
@@ -18,16 +20,16 @@ export function useFileExplorerPaneStoreBindings(
   const ownerRuntimeEnvironmentId = useAppStore((s) =>
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
-  const toggleDir = useAppStore((s) => s.toggleDir)
-  const openFile = useAppStore((s) => s.openFile)
-  const makePreviewFilePermanent = useAppStore((s) => s.makePreviewFilePermanent)
+  const toggleDir = appStoreActions.toggleDir
+  const openFile = appStoreActions.openFile
+  const makePreviewFilePermanent = appStoreActions.makePreviewFilePermanent
   const showGitDecorations = !activeRepo || !isFolderRepo(activeRepo)
-  const entries = useAppStore((s) =>
+  const entries = useAppStoreKey('gitStatusByWorktree', (gitStatusByWorktree) =>
     activeWorktreeId && showGitDecorations
-      ? (s.gitStatusByWorktree[activeWorktreeId] ?? NO_GIT_STATUS_ENTRIES)
+      ? (gitStatusByWorktree[activeWorktreeId] ?? NO_GIT_STATUS_ENTRIES)
       : NO_GIT_STATUS_ENTRIES
   )
-  const closeFile = useAppStore((s) => s.closeFile)
+  const closeFile = appStoreActions.closeFile
   return {
     ownerRuntimeEnvironmentId,
     toggleDir,

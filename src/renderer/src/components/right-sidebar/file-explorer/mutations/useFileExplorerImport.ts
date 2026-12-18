@@ -100,21 +100,28 @@ export function useFileExplorerImport({
         toast.error(message.title, { description: message.description })
       }
       if (!destination || prepared.paths.length === 0) {
+        if (prepared.paths.length > 0) {
+          console.warn('[file-explorer] drop discarded: no folder took it')
+        }
         clearNativeDragState()
         return
       }
       await runWithFinally(
         async () => {
-          if ('error' in destination) {
+          const reportImportError = (err: unknown): void => {
+            console.warn('[file-explorer] drop import failed', err)
             toast.error(
               extractIpcErrorMessage(
-                destination.error,
+                err,
                 t(
                   'auto.components.right.sidebar.useFileExplorerImport.importFailed',
                   'Failed to import files.'
                 )
               )
             )
+          }
+          if ('error' in destination) {
+            reportImportError(destination.error)
             return
           }
           // Drops share the paste executor but stay undo-free; the ignored results keep that contract explicit.

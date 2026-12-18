@@ -36,7 +36,9 @@ export class RuntimeGitDiffCommands {
     const relativePath = normalizeRuntimeGitRelativePath(filePath)
     const oldRelativePath = oldPath ? normalizeRuntimeGitRelativePath(oldPath) : undefined
     return assertGitDiffWithinTransportBudget(
-      await requireRuntimeGitProvider(target, { diffEncoding: encoding }).getDiff(
+      await requireRuntimeGitProvider(target, {
+        diffContent: { ...encoding, maxContentBytes }
+      }).getDiff(
         gitRepoRootFor(target.worktree.path, repoPath),
         relativePath,
         staged,
@@ -94,7 +96,8 @@ export class RuntimeGitDiffCommands {
         {
           ...localGitOptionsForTarget(target),
           admissionTier: 'interactive',
-          ...encoding
+          ...encoding,
+          maxContentBytes
         }
       ),
       maxContentBytes
@@ -112,15 +115,14 @@ export class RuntimeGitDiffCommands {
     const relativePath = normalizeRuntimeRelativePath(args.filePath)
     const oldRelativePath = args.oldPath ? normalizeRuntimeRelativePath(args.oldPath) : undefined
     return assertGitDiffWithinTransportBudget(
-      await requireRuntimeGitProvider(target, { diffEncoding: encoding }).getCommitDiff(
-        gitRepoRootFor(target.worktree.path, repoPath),
-        {
-          commitOid: args.commitOid,
-          parentOid: args.parentOid,
-          filePath: relativePath,
-          oldPath: oldRelativePath
-        }
-      ),
+      await requireRuntimeGitProvider(target, {
+        diffContent: { ...encoding, maxContentBytes }
+      }).getCommitDiff(gitRepoRootFor(target.worktree.path, repoPath), {
+        commitOid: args.commitOid,
+        parentOid: args.parentOid,
+        filePath: relativePath,
+        oldPath: oldRelativePath
+      }),
       maxContentBytes
     )
   }

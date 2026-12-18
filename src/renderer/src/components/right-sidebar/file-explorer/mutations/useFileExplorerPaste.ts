@@ -11,7 +11,7 @@ import {
   captureFileExplorerOperationGuard,
   type FileExplorerOperationGuard
 } from '../navigation/file-explorer-operation-owner'
-import { commitFileExplorerOp } from './fileExplorerUndoRedo'
+import { commitFileExplorerOp, getFileExplorerHistoryMark } from './fileExplorerUndoRedo'
 import { deleteWithPermanentFallback } from './file-explorer-trash-fallback'
 import { runFileExplorerExternalImport } from './file-explorer-import-executor'
 import type { ImportItemResult } from '../../../../../../shared/file-import/filesystem-import-result'
@@ -70,7 +70,11 @@ type PasteUndoContext = {
  * The replay set only holds sources the undo actually deleted, so cancelled deletions
  * and never-imported sources never come back as duplicates.
  */
-function registerPasteUndoOp(results: ImportItemResult[], context: PasteUndoContext): void {
+function registerPasteUndoOp(
+  results: ImportItemResult[],
+  context: PasteUndoContext,
+  startMark: number
+): void {
   let currentImported = results.filter((r): r is ImportedPasteItem => r.status === 'imported')
   if (currentImported.length === 0) {
     return
@@ -88,7 +92,7 @@ function registerPasteUndoOp(results: ImportItemResult[], context: PasteUndoCont
       expectedSshConnectionGeneration: route.expectedSshConnectionGeneration
     }
   }
-  commitFileExplorerOp({
+  commitFileExplorerOp(startMark, {
     undo: async () => {
       const removedSources: string[] = []
       for (const item of currentImported) {
@@ -164,6 +168,8 @@ export function useFileExplorerPaste({
         return
       }
       try {
+        // Record the mark before the paste touches disk; a history clear meanwhile must drop this op.
+        const startMark = getFileExplorerHistoryMark()
         // One clipboard snapshot serves the whole paste: copied files plus the image probe.
         const content = await window.api.ui.readClipboardPasteContent({
           imageProbe: 'without-text'
@@ -204,17 +210,21 @@ export function useFileExplorerPaste({
           shownRef.current.worktreeId === worktreeId &&
           shownRef.current.displayRootPath === displayRootPath
         if (stillShown) {
-          registerPasteUndoOp(results, {
-            worktreeId,
-            worktreePath,
-            destinationDir,
-            guard,
-            refreshDir,
-            isRemote,
-            isWindows,
-            confirm,
-            t
-          })
+          registerPasteUndoOp(
+            results,
+            {
+              worktreeId,
+              worktreePath,
+              destinationDir,
+              guard,
+              refreshDir,
+              isRemote,
+              isWindows,
+              confirm,
+              t
+            },
+            startMark
+          )
         }
       } catch (error) {
         toast.error(

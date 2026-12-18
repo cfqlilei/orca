@@ -19,8 +19,10 @@ vi.mock('./file-explorer-import-executor', () => ({
 }))
 
 const commitOpMock = vi.fn<typeof commitFileExplorerOp>()
+const historyMarkMock = vi.fn(() => 7)
 vi.mock('./fileExplorerUndoRedo', () => ({
-  commitFileExplorerOp: (...args: Parameters<typeof commitFileExplorerOp>) => commitOpMock(...args)
+  commitFileExplorerOp: (...args: Parameters<typeof commitFileExplorerOp>) => commitOpMock(...args),
+  getFileExplorerHistoryMark: () => historyMarkMock()
 }))
 
 const deleteRuntimePathMock = vi.fn()
@@ -407,7 +409,8 @@ describe('useFileExplorerPaste undo/redo op', () => {
     await result.current.pasteInto('/repo')
 
     expect(commitOpMock).toHaveBeenCalledTimes(1)
-    const op = commitOpMock.mock.calls[0][0]
+    expect(commitOpMock.mock.calls[0][0]).toBe(7)
+    const op = commitOpMock.mock.calls[0][1]
 
     await act(async () => {
       await op.undo()
@@ -441,7 +444,7 @@ describe('useFileExplorerPaste undo/redo op', () => {
 
     await result.current.pasteInto('/repo')
 
-    const op = commitOpMock.mock.calls[0][0]
+    const op = commitOpMock.mock.calls[0][1]
 
     await act(async () => {
       await op.undo()
@@ -475,7 +478,7 @@ describe('useFileExplorerPaste undo/redo op', () => {
 
     await result.current.pasteInto('/repo')
 
-    const op = commitOpMock.mock.calls[0][0]
+    const op = commitOpMock.mock.calls[0][1]
 
     // The temp image was cleaned up by the OS, so the re-import yields nothing.
     runImportMock.mockResolvedValueOnce([])
@@ -498,7 +501,7 @@ describe('useFileExplorerPaste undo/redo op', () => {
 
     await result.current.pasteInto('/repo')
 
-    const op = commitOpMock.mock.calls[0][0]
+    const op = commitOpMock.mock.calls[0][1]
 
     await expect(op.undo()).rejects.toBeInstanceOf(FileWriteRefusedError)
   })
@@ -518,7 +521,7 @@ describe('useFileExplorerPaste undo/redo op', () => {
     const { result } = renderPasteHook()
 
     await result.current.pasteInto('/repo')
-    const op = commitOpMock.mock.calls[0][0]
+    const op = commitOpMock.mock.calls[0][1]
 
     await act(async () => {
       await op.undo()
@@ -551,7 +554,7 @@ describe('useFileExplorerPaste undo/redo op', () => {
     const { result } = renderPasteHook()
 
     await result.current.pasteInto('/repo')
-    const op = commitOpMock.mock.calls[0][0]
+    const op = commitOpMock.mock.calls[0][1]
 
     await act(async () => {
       await op.undo()

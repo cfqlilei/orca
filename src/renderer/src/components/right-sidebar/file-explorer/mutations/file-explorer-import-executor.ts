@@ -60,7 +60,7 @@ export async function runFileExplorerExternalImport({
       },
       sourcePaths,
       destinationDir,
-      { assertCurrent: guard.assertCurrent }
+      { assertCurrent: guard.assertCurrent, wake: true }
     )
 
     const imported = results.filter((r) => r.status === 'imported')
@@ -105,10 +105,14 @@ export async function runFileExplorerExternalImport({
 
     return results
   } catch (err) {
+    console.warn('[file-explorer] external import failed', err)
     toast.error(
       extractIpcErrorMessage(
         err,
-        t('auto.components.right.sidebar.useFileExplorerImport.importFailed', 'Failed to import files.')
+        t(
+          'auto.components.right.sidebar.useFileExplorerImport.importFailed',
+          'Failed to import files.'
+        )
       )
     )
     return []

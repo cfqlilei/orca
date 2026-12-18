@@ -119,7 +119,8 @@ export function bindPluginRuntime(
     | Pick<DispatcherOptions, 'methods' | 'lazyGroups'> = DEFAULT_RPC_DISPATCH_CONFIG,
   lazyGroups?: DispatcherOptions['lazyGroups'],
   /** The paired-server half of the read-only git route; null where no runtime is bound (tests). */
-  gitHostRelay?: PluginGitHostRelay | null
+  gitHostRelay?: PluginGitHostRelay | null,
+  registerCleanup?: (cleanup: () => void) => void
 ): PluginRuntimeDelegate {
   const statuses = pluginAgentStatuses(hookServer)
   const resolved =
@@ -132,12 +133,15 @@ export function bindPluginRuntime(
   )
   service.setRuntimeDelegate(delegate)
   installPluginHookRunner(service, runtime)
-  installPluginOpenedTerminalPruning(service)
-  installPluginAutomationOwnershipEnd(service, runtime)
-  installPluginMcpServerSync(service, () => {
+  const stopOpenedTerminalPruning = installPluginOpenedTerminalPruning(service)
+  registerCleanup?.(stopOpenedTerminalPruning)
+  const stopAutomationOwnershipEnd = installPluginAutomationOwnershipEnd(service, runtime)
+  registerCleanup?.(stopAutomationOwnershipEnd)
+  const stopMcpServerSync = installPluginMcpServerSync(service, () => {
     runtime.notifyMcpServersChanged()
     void sharedMcpProcesses.reconcile(mcpHostListFolder()).catch(() => {})
   })
+  registerCleanup?.(stopMcpServerSync)
   installPluginResidentWorkerWarmer(service)
   return delegate
 }

@@ -1,4 +1,9 @@
 import type { MobileRelayServerWorktreeRow } from '../../../shared/remote-runtime/relay/mobile-relay-hosts-contract'
+import {
+  parseExecutionHostId,
+  type ExecutionHostId
+} from '../../../shared/execution-host/execution-host'
+import { canonicalWorktreeIdentity } from '../../../shared/worktree/identity'
 
 /**
  * The paired-server row an instance id names, as the desktop last read it. Rows arrive with
@@ -29,4 +34,30 @@ export class PairedWorktreeIndex {
   find(environmentId: string, instanceId: string): string | null {
     return this.byInstance.get(`${environmentId}\0${instanceId}`) ?? null
   }
+}
+
+/** The paired host's raw worktree id for an instance id, or null when no row read names it. */
+export function pairedWorktreeIdForHost(
+  index: PairedWorktreeIndex,
+  hostId: ExecutionHostId,
+  instanceId: string
+): string | null {
+  const parsed = parseExecutionHostId(hostId)
+  return parsed?.kind === 'runtime' ? index.find(parsed.environmentId, instanceId) : null
+}
+
+/** The client-side identity of a paired row: its instance id names the checkout across hosts. */
+export function pairedWorkspaceIdentityKey(
+  row: { worktreeId: string; instanceId?: string },
+  hostId: ExecutionHostId
+): { identityKey: string } | Record<string, never> {
+  return row.instanceId
+    ? {
+        identityKey: canonicalWorktreeIdentity({
+          worktreeId: row.worktreeId,
+          executionHostId: hostId,
+          instanceId: row.instanceId
+        })
+      }
+    : {}
 }
