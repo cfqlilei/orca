@@ -5,9 +5,11 @@ import { GIT_LOCAL_BASE_BRANCH_SYNC_METHODS } from './git-local-base-branch-sync
 import { GIT_COMMIT_MESSAGE_GENERATION_METHODS } from './git-commit-message-generation-methods'
 import { GIT_BRANCH_METHODS } from './git-branch-methods'
 import { GIT_DIFF_METHODS } from './git-diff-methods'
+import { GIT_REMOTE_METHODS } from './git-remote-methods'
 import {
   GitAbortOperation,
   GitBranchCompare,
+  GitBulkDiscard,
   GitBulkPaths,
   GitBulkStage,
   GitCheckIgnored,
@@ -20,11 +22,8 @@ import {
   GitForkSync,
   GitHistory,
   GitRefs,
-  GitRemotes,
   GitPush,
   GitRebaseFromBase,
-  GitRemoteCommitUrl,
-  GitRemoteFileUrl,
   GitTargetedRemote,
   WorktreeSelector
 } from '../../../../../../shared/rpc-contract/source-control/git-params'
@@ -48,14 +47,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.getRuntimeGitRefs(params.worktree, params.query, params.repoPath)
   }),
-  defineMethod({
-    name: 'git.remotes',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: GitRemotes,
-    handler: async (params, { runtime }) =>
-      runtime.getRuntimeGitRemotes(params.worktree, params.repoPath)
-  }),
+  ...GIT_REMOTE_METHODS,
   defineMethod({
     name: 'git.history',
     permission: 'workspace',
@@ -297,24 +289,13 @@ export const GIT_METHODS = [
     name: 'git.bulkDiscard',
     permission: 'workspace',
     share: 'not-shared',
-    params: GitBulkPaths,
+    params: GitBulkDiscard,
     handler: async (params, { runtime }) =>
-      runtime.bulkDiscardRuntimeGitPaths(params.worktree, params.filePaths, params.repoPath)
-  }),
-  defineMethod({
-    name: 'git.remoteFileUrl',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: GitRemoteFileUrl,
-    handler: async ({ worktree, relativePath, line, endLine }, { runtime }) =>
-      runtime.getRuntimeGitRemoteFileUrl(worktree, relativePath, line, endLine)
-  }),
-  defineMethod({
-    name: 'git.remoteCommitUrl',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: GitRemoteCommitUrl,
-    handler: async (params, { runtime }) =>
-      runtime.getRuntimeGitRemoteCommitUrl(params.worktree, params.sha)
+      runtime.bulkDiscardRuntimeGitPaths(
+        params.worktree,
+        params.filePaths,
+        params.repoPath,
+        params.stagedPaths
+      )
   })
 ]

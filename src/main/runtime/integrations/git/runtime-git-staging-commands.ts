@@ -9,6 +9,7 @@ import {
 } from './runtime-git-command-target'
 import { writeRepoRootFor } from './runtime-git-write-repo-path'
 import type { ConflictResolution } from '../../../../shared/source-control/listing/source-control-entry-actions'
+import type { DiscardStagedReceipt } from '../../../../shared/source-control/listing/source-control-discard-all-sequence'
 
 export class RuntimeGitStagingCommands {
   constructor(private readonly host: RuntimeGitCommandHost) {}
@@ -71,12 +72,19 @@ export class RuntimeGitStagingCommands {
   async bulkDiscardRuntimeGitPaths(
     worktreeSelector: string,
     filePaths: string[],
-    repoPath?: string
-  ): Promise<{ ok: true }> {
+    repoPath?: string,
+    stagedPaths?: string[]
+  ): Promise<{ ok: true } & Partial<DiscardStagedReceipt>> {
     const target = await this.host.resolveRuntimeGitTarget(worktreeSelector)
     const root = await writeRepoRootFor(target.worktree.path, repoPath)
+    const provider = requireRuntimeGitProvider(target)
+    if (stagedPaths) {
+      const relativeStagedPaths = stagedPaths.map((path) => normalizeRuntimeGitRelativePath(path))
+      const result = await provider.discardStagedChanges(root, relativeStagedPaths)
+      return { ok: true, discardedStaged: true, ...result }
+    }
     const relativePaths = filePaths.map((path) => normalizeRuntimeGitRelativePath(path))
-    await requireRuntimeGitProvider(target).bulkDiscardChanges(root, relativePaths)
+    await provider.bulkDiscardChanges(root, relativePaths)
     return { ok: true }
   }
 

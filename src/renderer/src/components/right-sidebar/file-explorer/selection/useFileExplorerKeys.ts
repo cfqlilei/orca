@@ -8,6 +8,7 @@ import {
   useFileExplorerAppMenuPaste,
   useFileExplorerFocusInExplorer
 } from './use-file-explorer-app-menu-paste'
+import { readIpcErrorDetail } from '@/runtime/errors/ipc-error'
 import type { InlineInput } from '../mutations/file-explorer-inline-input-row'
 import type { TreeNode } from '../tree/file-explorer-types'
 import type { FileExplorerRowProjection } from '../tree/file-explorer-row-projection'
@@ -179,12 +180,11 @@ export function useFileExplorerKeys(opts: {
         const run = wantRedo ? redoFileExplorer() : undoFileExplorer()
         void run.catch((err: unknown) => {
           toast.error(
-            err instanceof Error
-              ? err.message
-              : translate(
-                  'auto.components.right.sidebar.useFileExplorerKeys.8adb953095',
-                  'Operation failed'
-                )
+            readIpcErrorDetail(err) ??
+              translate(
+                'auto.components.right.sidebar.useFileExplorerKeys.8adb953095',
+                'Operation failed'
+              )
           )
         })
         return

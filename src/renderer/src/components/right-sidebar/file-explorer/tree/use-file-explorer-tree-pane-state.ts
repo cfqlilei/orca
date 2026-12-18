@@ -2,7 +2,6 @@ import type { RefObject } from 'react'
 import { useMemo, useRef } from 'react'
 import { useWorkspaceFileBrowserActionPredicate } from '@/lib/browser/documents/file-preview'
 import type { RuntimeFileOperationArgs } from '@/runtime/files/runtime-file-client-types'
-import type { OpenFile } from '@/store/slices/editor/types/open-file'
 import type { Repo } from '../../../../../../shared/repository/repo-types'
 import type { FileExplorerRowProjection } from './file-explorer-row-projection'
 import type { TreeNode } from './file-explorer-types'
@@ -40,7 +39,6 @@ type UseFileExplorerTreePaneStateParams = {
   effectiveExpanded: Set<string>
   expanded: Set<string>
   activeFileId: string | null
-  openFiles: OpenFile[]
   /** Search results cover the tree. */
   hasNameFilterQuery: boolean
   clearNameFilter: () => void
@@ -82,7 +80,6 @@ export function useFileExplorerTreePaneState({
   effectiveExpanded,
   expanded,
   activeFileId,
-  openFiles,
   hasNameFilterQuery,
   clearNameFilter,
   onOpenSearch,
@@ -149,7 +146,6 @@ export function useFileExplorerTreePaneState({
 
   const deletion = useFileDeletion({
     activeWorktreeId,
-    openFiles,
     closeFile,
     refreshDir,
     setSelectedPaths,
@@ -255,7 +251,6 @@ export function useFileExplorerTreePaneState({
     selectedPath: selection.selectedPath,
     setSelectedPath: setSingleSelectedPath,
     activeFileId,
-    openFiles,
     hasNameFilterQuery
   })
 

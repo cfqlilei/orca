@@ -20,6 +20,7 @@ import {
   listTrackedIndexEntries,
   removeIntentToAddEntries
 } from './intent-to-add-discard'
+import { guardTrackedRestore } from './tracked-restore-guard'
 
 const DISCARD_WRITE = ['restore', '--worktree'] as const
 
@@ -31,12 +32,8 @@ export async function discardChanges(
   // A restore refreshes the index too, so it defers to a read that holds the lock right now.
   await waitForIndexLockRelease(worktreePath, options)
   invalidateGitReadCaches()
-  const resolvedWorktree = path.resolve(worktreePath)
-  const resolvedTarget = path.resolve(worktreePath, filePath)
   try {
-    if (!isWithinWorktree(path, resolvedWorktree, resolvedTarget)) {
-      throw new Error(`Path "${filePath}" resolves outside the worktree`)
-    }
+    assertPathsWithinWorktree(worktreePath, [filePath])
 
     const trackedEntries = await listTrackedIndexEntries(worktreePath, [filePath], options)
     const tracked = trackedEntries.paths.length > 0
@@ -46,10 +43,17 @@ export async function discardChanges(
     const intentToAdd =
       emptyIndexEntry && (await listIntentToAddPaths(worktreePath, [filePath], options)).size > 0
     if (tracked && !intentToAdd) {
+      const beforeStart = guardTrackedRestore(
+        worktreePath,
+        trackedEntries.nonGitlinkPaths,
+        { requestedPaths: [filePath], untrackedPaths: [] },
+        options
+      )
       await gitExecFileAsync(
         ['restore', '--worktree', '--', literalPathspec(filePath, worktreePath, options)],
         {
-          ...gitOptionsForWorktree(worktreePath, options)
+          ...gitOptionsForWorktree(worktreePath, options),
+          beforeStart
         }
       )
       await redoWriteForDriveCheckoutSuspects(worktreePath, [filePath], DISCARD_WRITE, options)
@@ -99,18 +103,13 @@ export async function bulkDiscardChanges(
 
   await waitForIndexLockRelease(worktreePath, options)
   try {
-    const resolvedWorktree = path.resolve(worktreePath)
-    for (const filePath of filePaths) {
-      const resolvedTarget = path.resolve(worktreePath, filePath)
-      if (!isWithinWorktree(path, resolvedWorktree, resolvedTarget)) {
-        throw new Error(`Path "${filePath}" resolves outside the worktree`)
-      }
-    }
+    assertPathsWithinWorktree(worktreePath, filePaths)
 
     const trackedEntries = await listTrackedIndexEntries(worktreePath, filePaths, options)
     const { trackedPaths, untrackedPaths } = partitionTrackedPathSpecs(
       filePaths,
-      trackedEntries.paths
+      trackedEntries.paths,
+      (filePath) => gitReportedPath(filePath, worktreePath, options)
     )
     const intentToAddCandidates = trackedPaths.filter((filePath) =>
       trackedEntries.emptyBlobModes.has(gitReportedPath(filePath, worktreePath, options))
@@ -121,6 +120,15 @@ export async function bulkDiscardChanges(
         : new Set<string>()
     const restorePaths = trackedPaths.filter((filePath) => !intentToAddPaths.has(filePath))
     const intentToAddList = [...intentToAddPaths]
+    const intentToAddGitPaths = new Set(
+      intentToAddList.map((filePath) => gitReportedPath(filePath, worktreePath, options))
+    )
+    const beforeStart = guardTrackedRestore(
+      worktreePath,
+      [...trackedEntries.nonGitlinkPaths].filter((file) => !intentToAddGitPaths.has(file)),
+      { requestedPaths: filePaths, untrackedPaths },
+      options
+    )
     await removeSafeUntrackedDiscardTargets(
       worktreePath,
       [...untrackedPaths, ...intentToAddList],
@@ -147,6 +155,7 @@ export async function bulkDiscardChanges(
           ['restore', '--worktree', '--pathspec-from-file=-', '--pathspec-file-nul'],
           {
             ...gitOptionsForWorktree(worktreePath, options),
+            beforeStart,
             stdin: encodeGitPathspecs(
               restorePaths.map((filePath) => literalPathspec(filePath, worktreePath, options))
             )
@@ -157,6 +166,18 @@ export async function bulkDiscardChanges(
     )
   } finally {
     invalidateGitReadCaches()
+  }
+}
+
+export function assertPathsWithinWorktree(
+  worktreePath: string,
+  filePaths: readonly string[]
+): void {
+  const resolvedWorktree = path.resolve(worktreePath)
+  for (const filePath of filePaths) {
+    if (!isWithinWorktree(path, resolvedWorktree, path.resolve(resolvedWorktree, filePath))) {
+      throw new Error(`Path "${filePath}" resolves outside the worktree`)
+    }
   }
 }
 

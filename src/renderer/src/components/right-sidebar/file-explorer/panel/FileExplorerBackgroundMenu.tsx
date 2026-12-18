@@ -34,10 +34,13 @@ export function FileExplorerBackgroundMenu({
   const t = useTranslate()
   const pasteShortcutLabel = useShortcutLabel('fileExplorer.paste')
   useEffect(() => {
+    if (!open) {
+      return
+    }
     const close = (): void => onOpenChange(false)
     window.addEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, close)
     return () => window.removeEventListener(CLOSE_ALL_CONTEXT_MENUS_EVENT, close)
-  }, [onOpenChange])
+  }, [onOpenChange, open])
 
   return (
     <DropdownMenu open={open} onOpenChange={onOpenChange} modal={false}>
