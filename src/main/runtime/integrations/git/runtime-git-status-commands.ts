@@ -52,7 +52,7 @@ export class RuntimeGitStatusCommands {
 
   async getRuntimeGitStatus(
     worktreeSelector: string,
-    options?: GitProviderStatusOptions,
+    options?: Omit<GitProviderStatusOptions, 'pushTarget'>,
     repoPath?: string
   ): Promise<GitStatusResult> {
     // A client showing this workspace is a user act; its status is the implicit wake (E9).
@@ -73,7 +73,10 @@ export class RuntimeGitStatusCommands {
     }
     const provider = requireRuntimeGitProvider(target)
     const root = gitRepoRootFor(target.worktree.path, repoPath)
-    return options ? provider.getStatus(root, options) : provider.getStatus(root)
+    const statusOptions: GitProviderStatusOptions | undefined = target.worktree.pushTarget
+      ? { ...options, pushTarget: target.worktree.pushTarget }
+      : options
+    return statusOptions ? provider.getStatus(root, statusOptions) : provider.getStatus(root)
   }
 
   async getRuntimeGitSubmoduleStatus(

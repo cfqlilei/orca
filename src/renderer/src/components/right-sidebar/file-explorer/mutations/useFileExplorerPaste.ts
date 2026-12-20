@@ -33,6 +33,8 @@ type UseFileExplorerPasteResult = {
   pasteInto: (destinationDir: string) => Promise<void>
   /** Paste into the directory resolved from the current selection (shortcut only; the background menu targets the displayed root). */
   pasteFromClipboard: () => void
+  /** Background-menu paste into the displayed root; undefined on the web client or without a shown root. */
+  pasteIntoDisplayedRoot: (() => void) | undefined
   /** False on the web client, where no OS clipboard file access exists. */
   canPasteUI: boolean
 }
@@ -263,5 +265,17 @@ export function useFileExplorerPaste({
     void pasteInto(destinationDir)
   }, [pasteInto])
 
-  return { pasteInto, pasteFromClipboard, canPasteUI: !isWebClientLocation() }
+  const canPasteUI = !isWebClientLocation()
+  // Background paste lands on the displayed root like New Folder, never the row selection.
+  const pasteIntoDisplayedRoot = useMemo(
+    () =>
+      canPasteUI && displayRootPath
+        ? () => {
+            void pasteInto(displayRootPath)
+          }
+        : undefined,
+    [canPasteUI, displayRootPath, pasteInto]
+  )
+
+  return { pasteInto, pasteFromClipboard, pasteIntoDisplayedRoot, canPasteUI }
 }

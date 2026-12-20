@@ -20,7 +20,7 @@ import {
 } from '../../../../../shared/rpc-contract/workspaces/worktree-params'
 import { WORKTREE_SCAN_REPOS_METHOD } from './worktree-scan-repos-method'
 import { teammateWorkspaceLists } from '../../../../bots/team-share/teammate-workspace-view'
-import { callerTabPerson } from '../../../../bots/team-share/teammate-rules'
+import { callerTabPerson, ownsHostReadMarks } from '../../../../bots/team-share/teammate-rules'
 
 const worktreePsRowHashes = new WorktreeCatalogRowHashes()
 
@@ -44,7 +44,10 @@ export const WORKTREE_CATALOG_METHODS = [
             ),
             params.includeAgentWait === true,
             undefined,
-            { viewer: callerTabPerson(context.callerScope) }
+            {
+              viewer: callerTabPerson(context.callerScope),
+              hostReadMarks: ownsHostReadMarks(context.callerScope)
+            }
           ),
           context,
           pendingAtScan

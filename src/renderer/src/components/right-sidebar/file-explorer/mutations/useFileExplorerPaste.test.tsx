@@ -382,6 +382,33 @@ describe('useFileExplorerPaste pasteFromClipboard', () => {
     expect(readClipboardContentMock).not.toHaveBeenCalled()
     expect(runImportMock).not.toHaveBeenCalled()
   })
+
+  it('pastes into the displayed root for the background menu, ignoring the row selection', async () => {
+    readClipboardContentMock.mockResolvedValue(clipboardSnapshot({ filePaths: ['/os/a.png'] }))
+    runImportMock.mockResolvedValue([])
+    const dirNode = {
+      name: 'src',
+      path: '/repo/src',
+      relativePath: 'src',
+      isDirectory: true,
+      depth: 1
+    }
+    const { result } = renderPasteHook({ selectedNode: dirNode })
+
+    result.current.pasteIntoDisplayedRoot?.()
+
+    await waitFor(() => {
+      expect(runImportMock).toHaveBeenCalledTimes(1)
+    })
+    expect(runImportMock.mock.calls[0][0].destinationDir).toBe('/repo')
+  })
+
+  it('hides the background paste entry on the web client', () => {
+    isWebMock.mockReturnValue(true)
+    const { result } = renderPasteHook()
+
+    expect(result.current.pasteIntoDisplayedRoot).toBeUndefined()
+  })
 })
 
 describe('useFileExplorerPaste undo/redo op', () => {
