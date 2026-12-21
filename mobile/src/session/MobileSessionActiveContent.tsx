@@ -20,6 +20,8 @@ import { useMobileAgentMessageNavigation } from './use-mobile-agent-message-navi
 import { MobileNativeChatDictationPreviewContext } from './native-chat/composer/dictation/mobile-native-chat-dictation-preview-context'
 import { resolveMobileNativeChatSessionId } from './native-chat/conversation/mobile-native-chat-eligibility'
 import { useThemedStyles } from '../theme/themed-styles'
+import { useMobileColorScheme } from '../theme/use-mobile-color-scheme'
+import { createMobileTerminalThemeLookup } from '../terminal/preferences/mobile-terminal-theme'
 import { useMobileTranslation } from '../i18n/use-mobile-translation'
 import { stylesSheet } from './mobile-session-styles'
 import { TransientToast } from '../components/feedback/TransientToast'
@@ -45,6 +47,11 @@ export function MobileSessionActiveContent(props: {
 }) {
   const { controller, onTerminalHeightChange } = props
   const styles = useThemedStyles(stylesSheet)
+  const colorScheme = useMobileColorScheme()
+  const terminalThemeForContrast = useMemo(
+    () => createMobileTerminalThemeLookup(colorScheme),
+    [colorScheme]
+  )
   const t = useMobileTranslation()
   const executionHost = useWorkspaceExecutionHost()
   const [paneFrame, setPaneFrame] = useState({ width: 0, height: 0 })
@@ -290,7 +297,7 @@ export function MobileSessionActiveContent(props: {
                       })
                     : activeTerminalKeyboardLift
               }
-              terminalTheme={terminal.terminalTheme}
+              terminalTheme={terminalThemeForContrast(terminal.terminalTheme?.minimumContrastRatio)}
               hostSettings={controller.terminalHostSettings}
               textScale={terminalTextScale}
               fontStyle={terminalFontStyle}

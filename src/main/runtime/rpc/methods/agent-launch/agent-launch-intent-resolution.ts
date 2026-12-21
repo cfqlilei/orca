@@ -60,7 +60,13 @@ async function agentLaunchIntent(
     ...(params.nativeChatDefault !== undefined
       ? { nativeChatDefault: params.nativeChatDefault }
       : {}),
-    ...(params.surface ? { surface: params.surface } : {})
+    ...(params.surface ? { surface: params.surface } : {}),
+    ...(params.terminalColorQueryReplies
+      ? { terminalColorQueryReplies: params.terminalColorQueryReplies }
+      : {}),
+    ...(params.terminalViewAttributes !== undefined
+      ? { terminalViewAttributes: params.terminalViewAttributes }
+      : {})
   }
 }
 

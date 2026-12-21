@@ -120,4 +120,31 @@ describe('shared-runtime-construction', () => {
     dark = true
     themeListeners[0]()
   })
+
+  it('skips the desktop appearance subscription for a headless server', () => {
+    const store = makeStore()
+    const hookServer = new AgentHookServer()
+    const themeListeners: (() => void)[] = []
+    const prefersDark = vi.fn(() => false)
+    const desktopHost = {
+      headlessServer: true,
+      systemAppearance: {
+        prefersDark,
+        onUpdated: (changed: () => void) => {
+          themeListeners.push(changed)
+        }
+      }
+    }
+
+    const { runtime } = createSharedOrcaRuntime({
+      store,
+      stats: new StatsCollector(),
+      agentHookServer: hookServer,
+      desktopHost
+    })
+    attachSharedRuntimeHostPorts(runtime, { desktopHost })
+
+    expect(themeListeners).toHaveLength(0)
+    expect(prefersDark).not.toHaveBeenCalled()
+  })
 })

@@ -169,7 +169,8 @@ export function attachSharedRuntimeHostPorts(
   runtime.rehydrateClientHostedBrowserPages()
   dropUnhostedClientBrowserTabs(runtime)
   options.desktopHost?.attachBrowserHost?.(runtime)
-  if (options.desktopHost?.systemAppearance) {
+  // Headless servers have no desktop appearance; leaving system unbound keeps its dark default.
+  if (options.desktopHost?.systemAppearance && !options.desktopHost.headlessServer) {
     const { prefersDark, onUpdated } = options.desktopHost.systemAppearance
     runtime.followSystemAppearance(prefersDark, (changed) => {
       onUpdated(changed)

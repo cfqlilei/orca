@@ -277,4 +277,42 @@ describe('executeAgentLaunch draft prompt delivery for task worktrees', () => {
       content: TASK_URL
     })
   })
+
+  it('passes launcher theme params from the intent into terminal create options', async () => {
+    const createTerminal = vi.fn(async () => ({ handle: 'term-theme' }))
+    const runtime = {
+      tabListHolderOf: async () => undefined,
+      createTerminal
+    }
+    const terminalColorQueryReplies = { foreground: '#ffffff', background: '#282c34' }
+    const terminalViewAttributes = {
+      foreground: [255, 255, 255],
+      background: [40, 44, 52],
+      cursor: [255, 255, 255],
+      ansi: [[0, 0, 0]],
+      colorSchemeMode: 'dark',
+      cursorStyle: 'bar',
+      cursorBlink: false
+    }
+
+    await executeAgentLaunch({
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: terminal launch reads only the holder lookup and createTerminal here.
+      runtime: runtime as unknown as RpcContext['runtime'],
+      decidedMode: terminalReceipt,
+      intent: {
+        agent: 'pi',
+        target: { kind: 'existing', worktree: 'wt-theme' },
+        terminalColorQueryReplies,
+        terminalViewAttributes
+      },
+      workspaces: { createWorktree: vi.fn<AgentLaunchWorkspaceFactory['createWorktree']>() },
+      // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the real factory reads only the runtime's terminal create ports here.
+      surfaces: agentLaunchSurfaceFactory({ runtime } as unknown as RpcContext)
+    })
+
+    expect(createTerminal).toHaveBeenCalledWith(
+      'id:wt-theme',
+      expect.objectContaining({ terminalColorQueryReplies, terminalViewAttributes })
+    )
+  })
 })

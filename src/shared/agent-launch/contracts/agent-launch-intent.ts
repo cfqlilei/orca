@@ -1,6 +1,7 @@
 /** One launch intent for desktop/mobile/CLI/orchestration; the host resolves settings and per-launch feasibility once and reports the created surface. */
 
 import type { TuiAgent } from '../catalog/tui-agent'
+import type { TerminalOscColorQueryReplyColors } from '../../terminal/protocol/queries/terminal-osc-color-reply'
 import type { AgentLaunchSurface } from './agent-launch-surface'
 import type { SetupTrustMismatch } from '../../worktree/create-types'
 
@@ -59,6 +60,10 @@ export type AgentLaunchIntent = {
   nativeChatDefault?: boolean
   /** `agent.launch`'s `surface`: the user's pick for this launch, ahead of either default. */
   surface?: AgentLaunchSurface
+  /** Launcher terminal colors for a terminal surface; outside replay identity. */
+  terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+  /** Launcher palette/cursor for a terminal surface; validated by the host; outside replay identity. */
+  terminalViewAttributes?: unknown
 }
 
 /** Placement cannot fail a launch: missing groups fall back to the anchor's group, then the active group. */

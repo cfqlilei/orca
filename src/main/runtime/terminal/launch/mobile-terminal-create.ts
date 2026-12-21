@@ -12,6 +12,7 @@ import type { RuntimeMobileSessionCreateTerminalResult } from '../../../../share
 import type { RuntimeTerminalPresentation } from '../../../../shared/terminal/runtime/runtime-terminal-contracts'
 import type { SpawnIntent } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import type { AgentLaunchRuntime } from '../../../../shared/agent-launch/startup/agent-launch-runtime'
+import type { TerminalOscColorQueryReplyColors } from '../../../../shared/terminal/protocol/queries/terminal-osc-color-reply'
 import type { PtyHistorySeed } from '../../../providers/pty/provider-contract'
 import {
   type RuntimeNavigationTarget,
@@ -46,6 +47,8 @@ export type MobileTerminalCreateOptions = {
   clientNavigationId?: string
   clientMutationId?: string
   supportsSplitGroupPlacement?: boolean
+  terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+  terminalViewAttributes?: unknown
   /** A teammate's create in their agent's Home: their own workspace (`person:`) holds it, never the
    *  host's list. */
   tabList?: string
@@ -80,6 +83,8 @@ export type OwnedMobileTerminalCreateOptions = {
   resumeOrigin?: 'saved'
   spawnIntent?: SpawnIntent
   launchRuntime?: AgentLaunchRuntime
+  terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+  terminalViewAttributes?: unknown
   signal?: AbortSignal
   refuseSleptWorktree?: boolean
   resumesSleepingRecord?: true
@@ -89,6 +94,28 @@ export type OwnedMobileTerminalCreateOptions = {
   onPtySpawnDispatched?: () => void
   /** The PTY this create produced, reported before publication can fail. */
   onPtyCreated?: (ptyId: string, result: RuntimeTerminalCreate) => void
+}
+
+/** Optional launcher theme/runtime inputs forwarded into a createTerminal call. */
+export function mobileTerminalLaunchPassthroughOptions(opts: {
+  launchRuntime?: TerminalCreateOptions['launchRuntime']
+  startupFollowup?: TerminalCreateOptions['startupFollowup']
+  terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+  terminalViewAttributes?: unknown
+}): Pick<
+  TerminalCreateOptions,
+  'launchRuntime' | 'startupFollowup' | 'terminalColorQueryReplies' | 'terminalViewAttributes'
+> {
+  return {
+    ...(opts.launchRuntime ? { launchRuntime: opts.launchRuntime } : {}),
+    ...(opts.startupFollowup && { startupFollowup: opts.startupFollowup }),
+    ...(opts.terminalColorQueryReplies
+      ? { terminalColorQueryReplies: opts.terminalColorQueryReplies }
+      : {}),
+    ...(opts.terminalViewAttributes !== undefined
+      ? { terminalViewAttributes: opts.terminalViewAttributes }
+      : {})
+  }
 }
 
 export abstract class OrcaRuntimeWithCreateMobileSessionTerminal extends OrcaRuntimeWithFailedStartPanes {
@@ -135,6 +162,8 @@ export abstract class OrcaRuntimeWithCreateMobileSessionTerminal extends OrcaRun
       // Older mobile clients optimistically append; preserve that placement until they advertise
       // split-group ordering support.
       supportsSplitGroupPlacement?: boolean
+      terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+      terminalViewAttributes?: unknown
       /** Who opens it: a teammate's in their agent's Home goes to their own workspace. */
       person: TabPerson
       /** False when the caller isn't that list's own person (`selectsInList`): picked for them alone. */

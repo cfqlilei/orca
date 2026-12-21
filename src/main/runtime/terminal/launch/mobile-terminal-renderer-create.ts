@@ -16,6 +16,7 @@ import {
   listMobileTerminalShellChoices
 } from './mobile-terminal-shell-refusal'
 import { anchorTabOfCreate, mainPlacedAfter } from './mobile-terminal-create-anchor'
+import { mobileTerminalLaunchPassthroughOptions } from './mobile-terminal-create'
 import type { MobileTerminalCreateOptions } from './mobile-terminal-create'
 import { windowOwns } from '../../session-tabs/person/person-workspace-target'
 import { noteCallerOpenedTerminal } from '../../rpc/server/pairing/paired-terminal-creators'
@@ -73,6 +74,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
   ): Promise<RuntimeMobileSessionCreateTerminalResult> {
     const pairedCreate = Boolean(opts.clientNavigationId)
     const graphEpoch = this.captureReadyGraphEpoch()
+    const terminalThemeInputs = mobileTerminalLaunchPassthroughOptions(opts)
     // The paired client's own create: its user's act, as every start below.
     const workspace = await this.resolveTerminalWorkspaceLaunchScope(worktreeSelector, undefined, {
       wslUserAct: true
@@ -134,6 +136,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           viewMode: opts.viewMode,
           targetGroupId: opts.targetGroupId,
           supportsSplitGroupPlacement: opts.supportsSplitGroupPlacement,
+          ...terminalThemeInputs,
           signal: opts.signal
         }
       )
@@ -164,6 +167,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           launchConfig: startupCommand.launchConfig,
           appliedSessionOptions: startupCommand.sessionOptions,
           launchRuntime: startupCommand.launchRuntime,
+          ...terminalThemeInputs,
           signal: opts.signal
         }
       )

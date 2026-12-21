@@ -42,6 +42,7 @@ import { useMobileSessionPresentation } from './use-mobile-session-presentation'
 import { useMobileSessionStoredChatTab } from './use-mobile-session-stored-chat-tab'
 import { useMobileSessionPanelRouteActions } from './use-mobile-session-panel-route-actions'
 import { useMobileSessionBot } from './use-mobile-session-bot'
+import { useMobileTerminalViewerColorsPush } from '../terminal/session/use-mobile-terminal-viewer-colors-push'
 
 export function useMobileSessionController() {
   const foundation = useMobileSessionFoundation()
@@ -113,6 +114,10 @@ export function useMobileSessionController() {
   useMobileSessionStoredChatTab(keyboardState)
   const preferences = useMobileSessionPreferenceFocus(keyboardState)
   const tabSwitching = Object.assign(keyboardState, useMobileSessionTabSwitching(keyboardState))
+  useMobileTerminalViewerColorsPush({
+    client: tabSwitching.client,
+    connState: tabSwitching.connState
+  })
   const openNativeSession = useMobileStructuredSessionOpening(tabSwitching)
   useNotificationPaneNavigation({ ...tabSwitching, openNativeSession })
   useMarkViewedAgentRead(tabSwitching.client, tabSwitching.connState, tabSwitching.activeSessionTab)
