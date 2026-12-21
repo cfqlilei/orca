@@ -23,6 +23,7 @@ import type {
   WorktreeStartupFollowup
 } from '../startup/runtime-worktree-agent-startup'
 import { hostWorktreeTargetForRepo } from '../../../persistence/host-qualified-worktree-meta'
+import { mobileTerminalLaunchPassthroughOptions } from '../../terminal/launch/mobile-terminal-create'
 import type { RuntimeLocalWorktreeTerminalPorts } from '../startup/runtime-local-worktree-terminal-startup'
 import {
   isPreparedFolderSetup,
@@ -228,8 +229,7 @@ export async function createRuntimeFolderWorktree(args: {
           : launchRuntime
             ? { launchRuntime }
             : {}),
-        ...(args.startup.viewMode ? { viewMode: args.startup.viewMode } : {}),
-        startupCommandDelivery: args.startup.startupCommandDelivery,
+        ...mobileTerminalLaunchPassthroughOptions(request, args.startup),
         telemetry: args.startup.telemetry,
         // Keep failed main-owned starts visible in their panes.
         keepPaneOnStartFailure: true as const,

@@ -97,15 +97,25 @@ export type OwnedMobileTerminalCreateOptions = {
 }
 
 /** Optional launcher theme/runtime inputs forwarded into a createTerminal call. */
-export function mobileTerminalLaunchPassthroughOptions(opts: {
-  launchRuntime?: TerminalCreateOptions['launchRuntime']
-  startupFollowup?: TerminalCreateOptions['startupFollowup']
-  terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
-  terminalViewAttributes?: unknown
-}): Pick<
+export function mobileTerminalLaunchPassthroughOptions(
+  opts: {
+    launchRuntime?: TerminalCreateOptions['launchRuntime']
+    startupFollowup?: TerminalCreateOptions['startupFollowup']
+    terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+    terminalViewAttributes?: unknown
+    viewMode?: TerminalCreateOptions['viewMode']
+  },
+  startup?: Pick<TerminalCreateOptions, 'startupCommandDelivery' | 'viewMode'>
+): Pick<
   TerminalCreateOptions,
-  'launchRuntime' | 'startupFollowup' | 'terminalColorQueryReplies' | 'terminalViewAttributes'
+  | 'launchRuntime'
+  | 'startupFollowup'
+  | 'terminalColorQueryReplies'
+  | 'terminalViewAttributes'
+  | 'viewMode'
+  | 'startupCommandDelivery'
 > {
+  const viewMode = opts.viewMode ?? startup?.viewMode
   return {
     ...(opts.launchRuntime ? { launchRuntime: opts.launchRuntime } : {}),
     ...(opts.startupFollowup && { startupFollowup: opts.startupFollowup }),
@@ -114,6 +124,10 @@ export function mobileTerminalLaunchPassthroughOptions(opts: {
       : {}),
     ...(opts.terminalViewAttributes !== undefined
       ? { terminalViewAttributes: opts.terminalViewAttributes }
+      : {}),
+    ...(viewMode ? { viewMode } : {}),
+    ...(startup?.startupCommandDelivery
+      ? { startupCommandDelivery: startup.startupCommandDelivery }
       : {})
   }
 }

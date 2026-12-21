@@ -125,6 +125,9 @@ export type AgentLaunchWorkspaceFactory = {
     options?: Readonly<Record<string, unknown>>
     /** Account routing overrides merged over the startup agent environment. */
     accountEnv?: Readonly<Record<string, string>>
+    /** Launcher terminal colors/attributes pinned to the startup PTY. */
+    terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+    terminalViewAttributes?: unknown
   }): Promise<{
     worktreeId: string
     /** Host-resolved root, available only after creation. */

@@ -56,7 +56,9 @@ export function agentLaunchWorkspaceFactory(
       launchSource,
       paneKey,
       options,
-      accountEnv
+      accountEnv,
+      terminalColorQueryReplies,
+      terminalViewAttributes
     }) => {
       const startupLaunchPreferences =
         startupAgent && toAgentLaunchPreferences(options, startupAgent)
@@ -121,6 +123,8 @@ export function agentLaunchWorkspaceFactory(
           ...(startupSessionOptions ? { startupSessionOptions } : {}),
           ...(startupDraft && startupAgent ? { startupDraftAgent: startupAgent } : {}),
           ...(accountEnv ? { startupAccountEnv: { ...accountEnv } } : {}),
+          ...(terminalColorQueryReplies ? { terminalColorQueryReplies } : {}),
+          ...(terminalViewAttributes !== undefined ? { terminalViewAttributes } : {}),
           // Record the launch's agent on the workspace even when it has no startup terminal.
           createdWithAgent: agent,
           ...(promisedAgentChat ? { promisedAgentChat } : {}),

@@ -133,6 +133,12 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
             ? { launchRuntime }
             : {}),
         ...(sequencedStartup.viewMode ? { viewMode: sequencedStartup.viewMode } : {}),
+        ...(request.terminalColorQueryReplies
+          ? { terminalColorQueryReplies: request.terminalColorQueryReplies }
+          : {}),
+        ...(request.terminalViewAttributes !== undefined
+          ? { terminalViewAttributes: request.terminalViewAttributes }
+          : {}),
         startupCommandDelivery: sequencedStartup.startupCommandDelivery,
         telemetry: sequencedStartup.telemetry,
         // Keep failed starts visible in their panes.

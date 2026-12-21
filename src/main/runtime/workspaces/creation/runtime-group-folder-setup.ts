@@ -34,6 +34,8 @@ export type RuntimeGroupFolderCreateInput = Omit<
     | 'startupPaneKey'
     | 'startupAccountEnv'
     | 'terminalImageViewerSupported'
+    | 'terminalColorQueryReplies'
+    | 'terminalViewAttributes'
     | 'onStartupTerminalCreated'
     | 'onStartupPromptCarry'
     | 'onWorkspaceCreated'

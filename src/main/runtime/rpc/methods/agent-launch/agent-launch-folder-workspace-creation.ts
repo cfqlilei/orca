@@ -30,7 +30,9 @@ export function agentLaunchFolderWorkspaceCreator(
     launchSource,
     paneKey,
     options,
-    accountEnv
+    accountEnv,
+    terminalColorQueryReplies,
+    terminalViewAttributes
   }) => {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: AgentLaunch validated this payload before selecting its create factory.
     const params = create as FolderWorkspaceCreateParams
@@ -56,6 +58,8 @@ export function agentLaunchFolderWorkspaceCreator(
         : undefined,
       ...(startupSessionOptions ? { startupSessionOptions } : {}),
       startupAccountEnv: accountEnv ? { ...accountEnv } : undefined,
+      ...(terminalColorQueryReplies ? { terminalColorQueryReplies } : {}),
+      ...(terminalViewAttributes !== undefined ? { terminalViewAttributes } : {}),
       onWorkspaceCreated,
       onStartupTerminalCreated: (terminal) => {
         startupTerminalCreation = terminal
