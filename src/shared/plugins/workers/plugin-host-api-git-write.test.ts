@@ -104,7 +104,7 @@ it('TC-007-1 advertises every file write as a worker-only workspace mutation sin
     expect(spec.surfaces).toEqual(['worker'])
     expect(PLUGIN_HOST_API[name]).toBe(spec)
   }
-  expect(PLUGIN_HOST_API_MINOR).toBe(17)
+  expect(PLUGIN_HOST_API_MINOR).toBe(18)
   expect(PLUGIN_HOST_API_MINOR_SINCE[16]).toBe(PLUGIN_HOST_API_1_16_SINCE)
   expect(PLUGIN_HOST_API_MINOR_SINCE[17]).toBe(PLUGIN_HOST_API_1_17_SINCE)
   expect(PLUGIN_HOST_API_1_16_SINCE).toBe('1.4.387')

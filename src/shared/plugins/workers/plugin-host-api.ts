@@ -44,7 +44,12 @@ export {
  */
 
 export const PANEL_ACTION_TEXT_MAX_LENGTH = 4096
-const workspaceReadContextParams = z.strictObject({}).optional()
+const workspaceReadContextParams = z
+  .strictObject({
+    /** Also return the focused workspace's path on its owner host (worker only, host API 1.18). */
+    includePath: z.boolean().optional()
+  })
+  .optional()
 
 const terminalSendTextParams = z.strictObject({
   /** Explicit target prevents delayed writes following focus changes into another pane. */
@@ -121,8 +126,9 @@ export function isPluginExternalUrl(url: string): boolean {
 export const PLUGIN_HOST_API = {
   'workspace.readContext': spec({
     summary:
-      'Id, branch, name and terminal ids of the focused workspace, or null when none is focused.',
+      'Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused.',
     since: 0,
+    paramsSince: { includePath: 18 },
     scope: 'active-workspace',
     capability: 'workspace:read',
     mutation: false,

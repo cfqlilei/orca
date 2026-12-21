@@ -70,7 +70,13 @@ export type PluginAgentStatusRow = {
 
 export type PluginWorkspaceContext = z.output<typeof pluginWorkspaceContextSchema>
 
-type Context = { worktreeId: string; identityKey?: string; branch: string; displayName: string }
+type Context = {
+  worktreeId: string
+  identityKey?: string
+  path: string
+  branch: string
+  displayName: string
+}
 
 /** The session id a plugin may see: what `agent.resume` accepts, else none. */
 export function pluginAgentSessionId(
@@ -99,21 +105,26 @@ export function pluginListedWorkspaceId(row: {
 }
 
 /**
- * What a frame (panel, editor) may see of a context: no raw workspace id, which embeds the
- * workspace's path. Only the path-free forms (`identity:`, `folder:`) reach frames.
+ * What a frame (panel, editor) may see of a context: no `path`, and no raw workspace id, which
+ * embeds the workspace's path. Only the path-free forms (`identity:`, `folder:`) reach frames.
  */
 export function pluginFrameWorkspaceContext(
   context: PluginWorkspaceContext
 ): PluginWorkspaceContext {
-  const id = context?.workspaceId
-  if (!context || !id || id.startsWith('identity:') || parseWorkspaceKey(id)?.type === 'folder') {
+  if (!context) {
     return context
   }
-  const { workspaceId: _rawId, ...pathFree } = context
+  const { workspaceId, path: _path, ...pathFree } = context
+  if (
+    workspaceId &&
+    (workspaceId.startsWith('identity:') || parseWorkspaceKey(workspaceId)?.type === 'folder')
+  ) {
+    return { ...pathFree, workspaceId }
+  }
   return pathFree
 }
 
-/** An event payload as frames get it: `workspace.changed` without a raw workspace id. */
+/** An event payload as frames get it: `workspace.changed` without a path or raw workspace id. */
 export function pluginFrameEventPayload(event: PluginEventName, payload: unknown): unknown {
   const changed = event === 'workspace.changed' && workspaceChangedPayloadSchema.safeParse(payload)
   return changed && changed.success
@@ -124,7 +135,8 @@ export function pluginFrameEventPayload(event: PluginEventName, payload: unknown
 /** Only these public fields reach plugins; the id is the one `workspace.list` gives. */
 export function projectPluginWorkspaceContext(
   context: Context | null,
-  terminals: readonly PluginWorkspaceTerminal[]
+  terminals: readonly PluginWorkspaceTerminal[],
+  includePath = false
 ): PluginWorkspaceContext {
   if (!context) {
     return null
@@ -135,6 +147,7 @@ export function projectPluginWorkspaceContext(
   })
   return {
     ...(workspaceId ? { workspaceId } : {}),
+    ...(includePath && context.path ? { path: context.path } : {}),
     branch: sliceAtCodeUnitLimit(
       shortPluginBranchName(context.branch),
       PLUGIN_WORKSPACE_LABEL_MAX_LENGTH

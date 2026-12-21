@@ -1,9 +1,14 @@
 import { expect, it } from 'vitest'
 import { PLUGIN_GIT_API } from './plugin-host-api-git'
-import { PLUGIN_HOST_API_MINOR } from './plugin-host-api'
+import {
+  PLUGIN_HOST_API,
+  PLUGIN_HOST_API_MINOR,
+  pluginWorkspaceContextSchema
+} from './plugin-host-api'
 import { PLUGIN_HOST_API_MINOR_SINCE } from './plugin-host-api-releases'
 import { PLUGIN_HOST_API_1_14_SINCE } from './plugin-host-api-1-14'
 import { PLUGIN_HOST_API_1_17_SINCE } from './plugin-host-api-1-17'
+import { PLUGIN_HOST_API_1_18_SINCE } from './plugin-host-api-1-18'
 
 // Contract round-trips: the host parses every plugin answer through these schemas, so a bound
 // below a value the host really produces turns a working read into a `malformed` failure.
@@ -110,9 +115,31 @@ it('TC-007-1 advertises git.remotes as a worker-only workspace read since host A
   expect(spec.capability).toBe('workspace:read')
   expect(spec.mutation).toBe(false)
   expect(spec.surfaces).toEqual(['worker'])
-  expect(PLUGIN_HOST_API_MINOR).toBe(17)
+  expect(PLUGIN_HOST_API_MINOR).toBe(18)
   expect(PLUGIN_HOST_API_MINOR_SINCE[14]).toBe(PLUGIN_HOST_API_1_14_SINCE)
   expect(PLUGIN_HOST_API_1_14_SINCE).toBe('1.4.285')
+  expect(PLUGIN_HOST_API_MINOR_SINCE[18]).toBe(PLUGIN_HOST_API_1_18_SINCE)
+  expect(PLUGIN_HOST_API_1_18_SINCE).toBe('1.4.388')
+})
+
+it('TC-001-1 takes includePath on workspace.readContext and advertises it as host API 18', () => {
+  const spec = PLUGIN_HOST_API['workspace.readContext']
+  const base = { workspaceId: 'ws-1', branch: 'main', displayName: 'app', terminals: [] }
+
+  expect(spec.params.safeParse(undefined).success).toBe(true)
+  expect(spec.params.safeParse({}).success).toBe(true)
+  expect(spec.params.safeParse({ includePath: true }).success).toBe(true)
+  expect(spec.params.safeParse({ includePath: false }).success).toBe(true)
+  expect(spec.params.safeParse({ includePath: 'yes' }).success).toBe(false)
+  expect(spec.params.safeParse({ other: true }).success).toBe(false)
+  expect(spec.paramsSince).toEqual({ includePath: 18 })
+  expect(pluginWorkspaceContextSchema.parse(base)).toEqual(base)
+  expect(pluginWorkspaceContextSchema.parse({ ...base, path: '/work/app' })).toEqual({
+    ...base,
+    path: '/work/app'
+  })
+  expect(pluginWorkspaceContextSchema.safeParse({ ...base, path: '' }).success).toBe(false)
+  expect(pluginWorkspaceContextSchema.safeParse({ ...base, extra: true }).success).toBe(false)
 })
 
 it('TC-007-1 takes a workspace and repository and bounds every remote name and URL', () => {

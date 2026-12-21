@@ -1,5 +1,8 @@
 import { z } from 'zod'
-import { pluginWorkspaceIdSchema } from './plugin-host-api-workspace-methods'
+import {
+  PLUGIN_HOST_TEXT_MAX_LENGTH,
+  pluginWorkspaceIdSchema
+} from './plugin-host-api-workspace-methods'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 
 export const PLUGIN_WORKSPACE_TERMINAL_LIMIT = 50
@@ -15,6 +18,10 @@ export const pluginWorkspaceContextSchema = lazyZodSchema(() =>
        *  its path and so reaches workers only, never panels or editors. Absent before host API 1.7;
        *  a panel checks for the field, since its `api.minor` counts only the methods it is offered. */
       workspaceId: pluginWorkspaceIdSchema.optional(),
+      /** Focused worktree/folder path on the host that owns it (local, WSL, SSH or a paired
+       *  server); only returned to a worker that asks with `includePath` (host API 1.18), and
+       *  always stripped from frames. */
+      path: z.string().min(1).max(PLUGIN_HOST_TEXT_MAX_LENGTH).optional(),
       branch: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
       displayName: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
       /** Terminals of the focused workspace, so callers can address a specific

@@ -88,11 +88,12 @@ export function bindPluginHostServices(input: {
       if (!context) {
         return null
       }
-      // Retain path-bearing worktree IDs for host membership checks; public projections expose
-      // the identity form instead when there is one.
+      // Retain path and path-bearing worktree IDs for host membership checks and the worker-only
+      // path projection; public projections strip both before frames see them.
       return {
         worktreeId: context.worktreeId,
         ...(context.identityKey ? { identityKey: context.identityKey } : {}),
+        path: context.path,
         branch: context.branch,
         displayName: context.displayName
       }

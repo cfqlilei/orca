@@ -13,6 +13,7 @@ import { PLUGIN_HOST_API_1_14_SINCE } from './plugin-host-api-1-14'
 import { PLUGIN_HOST_API_1_15_SINCE } from './plugin-host-api-1-15'
 import { PLUGIN_HOST_API_1_16_SINCE } from './plugin-host-api-1-16'
 import { PLUGIN_HOST_API_1_17_SINCE } from './plugin-host-api-1-17'
+import { PLUGIN_HOST_API_1_18_SINCE } from './plugin-host-api-1-18'
 import { PLUGIN_HOST_API_1_7_SINCE } from './plugin-host-api-workspace-methods'
 import { pluginHostMethodSinceFor, type PluginHostMethodSpec } from './plugin-host-method-spec'
 
@@ -40,7 +41,8 @@ export const PLUGIN_HOST_API_MINOR_SINCE: readonly string[] = [
   PLUGIN_HOST_API_1_14_SINCE,
   PLUGIN_HOST_API_1_15_SINCE,
   PLUGIN_HOST_API_1_16_SINCE,
-  PLUGIN_HOST_API_1_17_SINCE
+  PLUGIN_HOST_API_1_17_SINCE,
+  PLUGIN_HOST_API_1_18_SINCE
 ]
 
 /** `orca.host.has` arrived with manifest format 2; on older Orca a guard throws instead of answering. */

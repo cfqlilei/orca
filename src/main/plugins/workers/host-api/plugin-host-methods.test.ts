@@ -95,3 +95,49 @@ describe('executePluginHostCall mutation audit', () => {
     expect(runtimeRpc).not.toHaveBeenCalled()
   })
 })
+
+describe('workspace.readContext path projection', () => {
+  const context = {
+    worktreeId: 'repo::/work/app',
+    path: '/work/app',
+    branch: 'main',
+    displayName: 'app'
+  }
+  // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: the readContext binding reads only these two services.
+  const services = {
+    resolveActiveWorktreeContext: async () => context,
+    listWorktreeTerminals: async () => []
+  } as unknown as PluginHostServices
+
+  const call = (surface: 'worker' | 'panel', params: unknown) =>
+    executePluginHostCall({
+      pluginId: 'acme.git-graph',
+      method: 'workspace.readContext',
+      params,
+      surface,
+      grantedCapabilities: ['workspace:read'],
+      services
+    })
+
+  it('gives a worker the path only when it asks with includePath', async () => {
+    const asked = await call('worker', { includePath: true })
+    expect(asked).toEqual({
+      ok: true,
+      value: expect.objectContaining({ path: '/work/app', workspaceId: 'repo::/work/app' })
+    })
+    const plain = await call('worker', {})
+    expect(plain.ok).toBe(true)
+    if (plain.ok) {
+      expect(plain.value).not.toHaveProperty('path')
+    }
+  })
+
+  it('strips path and raw workspace id from panels even when includePath is passed', async () => {
+    const panel = await call('panel', { includePath: true })
+    expect(panel.ok).toBe(true)
+    if (panel.ok) {
+      expect(panel.value).not.toHaveProperty('path')
+      expect(panel.value).not.toHaveProperty('workspaceId')
+    }
+  })
+})
