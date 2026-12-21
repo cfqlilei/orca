@@ -12,7 +12,7 @@ Methods whose capability is `none` need no capability but still need the plugin 
 
 | Method | Capability | Surfaces | Mutation | Since | Summary |
 | --- | --- | --- | --- | --- | --- |
-| [`workspace.readContext`](#workspacereadcontext) | `workspace:read` | worker, panel, editor | no | 1.0 (`includePath`: 1.18) | Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused. |
+| [`workspace.readContext`](#workspacereadcontext) | `workspace:read` | worker, panel, editor | no | 1.0 (`includePath`: 1.18) | Id, branch, name, terminals and focused workspace path on its owner host when a worker asks with `includePath` (host API 1.18); null when none is focused. Frames and `workspace.changed` events never include `path`. |
 | [`terminal.sendText`](#terminalsendtext) | `terminal:send` | worker | yes | 1.0 | Types text into one terminal named by id, optionally pressing Enter. |
 | [`notifications.show`](#notificationsshow) | `notifications:show` | worker, panel, editor | yes | 1.0 | Shows a desktop notification. |
 | [`storage.get`](#storageget) | `storage:own` | worker, panel, editor | no | 1.0 | Reads a JSON value from the plugin's private store; null when absent. |
@@ -74,7 +74,7 @@ Methods whose capability is `none` need no capability but still need the plugin 
 
 ### `workspace.readContext`
 
-Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused.
+Id, branch, name, terminals and focused workspace path on its owner host when a worker asks with `includePath` (host API 1.18); null when none is focused. Frames and `workspace.changed` events never include `path`.
 
 ```ts
 (params?: { includePath?: boolean }) => { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } | null
@@ -553,7 +553,7 @@ A worker receives the events its manifest lists in `contributes.events` through 
 | `workspace.created` | `{ workspaceId: string; workspaceListId?: string; kind: "worktree" \| "folder"; path: string; branch: string }` | A worktree workspace was created; `workspaceListId` (host API 1.7) is the id `workspace.list` gives it. |
 | `workspace.removed` | `{ workspaceId: string; workspaceListId?: string; kind: "worktree" \| "folder"; path: string }` | A worktree workspace was removed; `workspaceListId` (host API 1.7) is the id `workspace.list` gave it. |
 | `agent.status.changed` | `{ workspaceId: string \| null; workspaceListId?: string; paneKey: string; terminalId?: string; title?: string; state: "working" \| "blocked" \| "waiting" \| "done"; receivedAt: number; mainAgent?: { state: "working" \| "blocked" \| "waiting" \| "done"; outcome?: "success" \| "failure" \| "cancellation" \| "superseded" \| "interruption" \| "unconfirmed"; stateStartedAt: number }; sessionId?: string }` | An agent in a terminal pane changed status; `workspaceId` is null when Orca cannot tie the pane to a workspace, `workspaceListId` (host API 1.7) is the id `workspace.list` gives that workspace, `terminalId` names its terminal when Orca lists it, and `sessionId` (host API 1.8) is what `agent.resume` takes. `blocked` and `waiting` both mean the agent needs a person; which one appears depends on the agent. |
-| `workspace.changed` | `{ context: { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } \| null }` | The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. Each new subscriber first gets the current context. |
+| `workspace.changed` | `{ context: { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } \| null }` | The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. `context` never carries `path` (only a worker calling `workspace.readContext` with `includePath` gets it). Each new subscriber first gets the current context. |
 | `workspace.gitChanged` | `{ workspaceId: string; repoId: string }` | A workspace's Git state moved (a commit, checkout, fetch or index write); `workspaceId` is what `workspace.list` gives it, and a listener re-reads the `git.*` methods it uses. Present since host API 1.11. |
 | `editor.typography.changed` | `{ fontFamily: string; cssFontFamily: string; fontSize: number; fontWeight: string; lineHeight: number; fontLigatures: boolean; wordWrap: "on" \| "off"; minimap: boolean }` | What Orca's file editor uses changed (a setting or the editor zoom); the payload is what `editor.readTypography` now answers. Needs no capability. |
 
@@ -624,4 +624,4 @@ The first Orca release with each minor, which is what `engines.orca` must reach 
 | 1.15 | 1.4.286 |
 | 1.16 | 1.4.387 |
 | 1.17 | 1.4.387 |
-| 1.18 | 1.4.388 |
+| 1.18 | 1.4.416 |

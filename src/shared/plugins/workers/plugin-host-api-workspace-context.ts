@@ -9,7 +9,9 @@ export const PLUGIN_WORKSPACE_TERMINAL_LIMIT = 50
 export const PLUGIN_WORKSPACE_LABEL_MAX_LENGTH = 512
 export const PLUGIN_TERMINAL_ID_MAX_LENGTH = 1024
 
-/** What `workspace.readContext` answers and `workspace.changed` carries. */
+/** What `workspace.readContext` answers and `workspace.changed` carries; `path` is returned only
+ *  to a worker passing `includePath` (host API 1.18), and frames and `workspace.changed` events
+ *  never carry it. */
 export const pluginWorkspaceContextSchema = lazyZodSchema(() =>
   z
     .object({
@@ -19,8 +21,8 @@ export const pluginWorkspaceContextSchema = lazyZodSchema(() =>
        *  a panel checks for the field, since its `api.minor` counts only the methods it is offered. */
       workspaceId: pluginWorkspaceIdSchema.optional(),
       /** Focused worktree/folder path on the host that owns it (local, WSL, SSH or a paired
-       *  server); only returned to a worker that asks with `includePath` (host API 1.18), and
-       *  always stripped from frames. */
+       *  server); only returned to a worker that asks with `includePath` (host API 1.18). Frames
+       *  and `workspace.changed` events never carry it. */
       path: z.string().min(1).max(PLUGIN_HOST_TEXT_MAX_LENGTH).optional(),
       branch: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),
       displayName: z.string().max(PLUGIN_WORKSPACE_LABEL_MAX_LENGTH),

@@ -126,7 +126,7 @@ export function isPluginExternalUrl(url: string): boolean {
 export const PLUGIN_HOST_API = {
   'workspace.readContext': spec({
     summary:
-      'Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused.',
+      'Id, branch, name, terminals and focused workspace path on its owner host when a worker asks with `includePath` (host API 1.18); null when none is focused. Frames and `workspace.changed` events never include `path`.',
     since: 0,
     paramsSince: { includePath: 18 },
     scope: 'active-workspace',

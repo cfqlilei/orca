@@ -71,7 +71,7 @@ HTML panels and custom editors get these CSS variables from Orca's active theme 
 
 ## Methods
 
-- `workspace.readContext` (capability `workspace:read`; worker, panel, editor; since 1.0): Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused.
+- `workspace.readContext` (capability `workspace:read`; worker, panel, editor; since 1.0): Id, branch, name, terminals and focused workspace path on its owner host when a worker asks with `includePath` (host API 1.18); null when none is focused. Frames and `workspace.changed` events never include `path`.
   `(params?: { includePath?: boolean }) => { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } | null`
 - `terminal.sendText` (capability `terminal:send`; worker; since 1.0): Types text into one terminal named by id, optionally pressing Enter.
   `(params: { terminalId: string; text: string; enter?: boolean }) => { accepted: boolean }`

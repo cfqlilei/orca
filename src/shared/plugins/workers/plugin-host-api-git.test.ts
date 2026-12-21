@@ -119,7 +119,7 @@ it('TC-007-1 advertises git.remotes as a worker-only workspace read since host A
   expect(PLUGIN_HOST_API_MINOR_SINCE[14]).toBe(PLUGIN_HOST_API_1_14_SINCE)
   expect(PLUGIN_HOST_API_1_14_SINCE).toBe('1.4.285')
   expect(PLUGIN_HOST_API_MINOR_SINCE[18]).toBe(PLUGIN_HOST_API_1_18_SINCE)
-  expect(PLUGIN_HOST_API_1_18_SINCE).toBe('1.4.388')
+  expect(PLUGIN_HOST_API_1_18_SINCE).toBe('1.4.416')
 })
 
 it('TC-001-1 takes includePath on workspace.readContext and advertises it as host API 18', () => {

@@ -91,7 +91,9 @@ export const agentStatusChangedPayloadSchema = lazyZodSchema(() =>
 
 export const workspaceChangedPayloadSchema = lazyZodSchema(() =>
   z.object({
-    /** What `workspace.readContext` answers now; null when no workspace is focused. */
+    /** What `workspace.readContext` answers now; null when no workspace is focused. `path` is only
+     *  returned to a worker that passed `includePath` (host API 1.18); frames and `workspace.changed`
+     *  events never carry it. */
     context: pluginWorkspaceContextSchema
   })
 )
@@ -124,7 +126,7 @@ export const PLUGIN_EVENT_SUMMARIES: Record<PluginEventName, string> = {
   'agent.status.changed':
     'An agent in a terminal pane changed status; `workspaceId` is null when Orca cannot tie the pane to a workspace, `workspaceListId` (host API 1.7) is the id `workspace.list` gives that workspace, `terminalId` names its terminal when Orca lists it, and `sessionId` (host API 1.8) is what `agent.resume` takes. `blocked` and `waiting` both mean the agent needs a person; which one appears depends on the agent.',
   'workspace.changed':
-    'The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. Each new subscriber first gets the current context.',
+    'The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. `context` never carries `path` (only a worker calling `workspace.readContext` with `includePath` gets it). Each new subscriber first gets the current context.',
   'workspace.gitChanged':
     "A workspace's Git state moved (a commit, checkout, fetch or index write); `workspaceId` is what `workspace.list` gives it, and a listener re-reads the `git.*` methods it uses. Present since host API 1.11.",
   'editor.typography.changed':

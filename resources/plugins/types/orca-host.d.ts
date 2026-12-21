@@ -34,7 +34,7 @@ declare module 'orca/host' {
   export type HostSurface = 'worker' | 'panel' | 'editor'
 
   export type HostMethods = {
-    /** Id, branch, name, terminals and, with `includePath` (host API 1.18), the focused workspace path on its owner host; null when none is focused. Since host API 1.0; `includePath` since 1.18. */
+    /** Id, branch, name, terminals and focused workspace path on its owner host when a worker asks with `includePath` (host API 1.18); null when none is focused. Frames and `workspace.changed` events never include `path`. Since host API 1.0; `includePath` since 1.18. */
     "workspace.readContext": {
       params: { includePath?: boolean } | undefined
       result: { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } | null
@@ -414,7 +414,7 @@ declare module 'orca/host' {
     "workspace.removed": { workspaceId: string; workspaceListId?: string; kind: "worktree" | "folder"; path: string }
     /** An agent in a terminal pane changed status; `workspaceId` is null when Orca cannot tie the pane to a workspace, `workspaceListId` (host API 1.7) is the id `workspace.list` gives that workspace, `terminalId` names its terminal when Orca lists it, and `sessionId` (host API 1.8) is what `agent.resume` takes. `blocked` and `waiting` both mean the agent needs a person; which one appears depends on the agent. */
     "agent.status.changed": { workspaceId: string | null; workspaceListId?: string; paneKey: string; terminalId?: string; title?: string; state: "working" | "blocked" | "waiting" | "done"; receivedAt: number; mainAgent?: { state: "working" | "blocked" | "waiting" | "done"; outcome?: "success" | "failure" | "cancellation" | "superseded" | "interruption" | "unconfirmed"; stateStartedAt: number }; sessionId?: string }
-    /** The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. Each new subscriber first gets the current context. */
+    /** The focused workspace changed, or its terminals were opened, closed or renamed; `context` is what `workspace.readContext` now answers, its `workspaceId` included. `context` never carries `path` (only a worker calling `workspace.readContext` with `includePath` gets it). Each new subscriber first gets the current context. */
     "workspace.changed": { context: { workspaceId?: string; path?: string; branch: string; displayName: string; terminals: { id: string; title?: string }[] } | null }
     /** A workspace's Git state moved (a commit, checkout, fetch or index write); `workspaceId` is what `workspace.list` gives it, and a listener re-reads the `git.*` methods it uses. Present since host API 1.11. */
     "workspace.gitChanged": { workspaceId: string; repoId: string }
