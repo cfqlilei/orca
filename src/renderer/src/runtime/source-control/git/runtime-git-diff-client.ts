@@ -21,7 +21,7 @@ export function gitDiffEncodingFromSettings(
 }
 
 type GitDiffReadOptions = {
-  /** Showing a diff tab or its Retry may start a stopped WSL distro. Local only. */
+  /** Showing a diff tab or its Retry may start a stopped WSL distro. */
   wakeWslDistro?: boolean
   encoding?: GitDiffEncodingOptions
 }
@@ -31,6 +31,10 @@ function localWakeArgs(
   options: GitDiffReadOptions | undefined
 ): { wakeWslDistro?: true } {
   return options?.wakeWslDistro && !context.connectionId ? { wakeWslDistro: true } : {}
+}
+
+function rpcWakeArgs(options: GitDiffReadOptions | undefined): { wakeWslDistro?: true } {
+  return options?.wakeWslDistro ? { wakeWslDistro: true } : {}
 }
 
 function encodingArgs(options: GitDiffReadOptions | undefined): {
@@ -99,7 +103,8 @@ export async function getRuntimeGitDiff(
       {
         worktree: toRuntimeWorktreeSelector(context.worktreeId),
         ...args,
-        ...encodingArgs(options)
+        ...encodingArgs(options),
+        ...rpcWakeArgs(options)
       },
       { timeoutMs: 15_000 }
     )
@@ -147,7 +152,8 @@ export async function getRuntimeGitCommitCompare(
   return callRuntimeRpc<GitCommitCompareResult>(
     target,
     'git.commitCompare',
-    { worktree: toRuntimeWorktreeSelector(context.worktreeId), commitId },
+    // Only opening a commit asks, a user act; the local twin is ungated.
+    { worktree: toRuntimeWorktreeSelector(context.worktreeId), commitId, wakeWslDistro: true },
     { timeoutMs: 15_000 }
   )
 }
@@ -182,7 +188,8 @@ export async function getRuntimeGitBranchDiff(
       {
         worktree: toRuntimeWorktreeSelector(context.worktreeId),
         ...args,
-        ...encodingArgs(options)
+        ...encodingArgs(options),
+        ...rpcWakeArgs(options)
       },
       { timeoutMs: 15_000 }
     )
@@ -224,7 +231,8 @@ export async function getRuntimeGitCommitDiff(
       {
         worktree: toRuntimeWorktreeSelector(context.worktreeId),
         ...args,
-        ...encodingArgs(options)
+        ...encodingArgs(options),
+        ...rpcWakeArgs(options)
       },
       { timeoutMs: 15_000 }
     )

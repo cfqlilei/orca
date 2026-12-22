@@ -6,6 +6,7 @@ import { GIT_COMMIT_MESSAGE_GENERATION_METHODS } from './git-commit-message-gene
 import { GIT_BRANCH_METHODS } from './git-branch-methods'
 import { GIT_DIFF_METHODS } from './git-diff-methods'
 import { GIT_REMOTE_METHODS } from './git-remote-methods'
+import { GIT_REMOTE_URL_METHODS } from './git-remote-url-methods'
 import {
   GitAbortOperation,
   GitBranchCompare,
@@ -21,12 +22,14 @@ import {
   GitResolveConflict,
   GitForkSync,
   GitHistory,
+  GitLocalBranches,
   GitRefs,
   GitPush,
   GitRebaseFromBase,
   GitTargetedRemote,
   WorktreeSelector
 } from '../../../../../../shared/rpc-contract/source-control/git-params'
+import { defineGitUserActMethod } from './git-user-act-method'
 
 export const GIT_METHODS = [
   ...GIT_STATUS_METHODS,
@@ -66,7 +69,8 @@ export const GIT_METHODS = [
           historyToken: params.historyToken,
           skip: params.skip
         },
-        params.repoPath
+        params.repoPath,
+        params.wakeWslDistro === true
       )
   }),
   defineMethod({
@@ -76,7 +80,7 @@ export const GIT_METHODS = [
     params: WorktreeSelector,
     handler: async (params, { runtime }) => runtime.getRuntimeGitMutationInFlight(params.worktree)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.abortMerge',
     permission: 'workspace',
     share: 'not-shared',
@@ -86,14 +90,14 @@ export const GIT_METHODS = [
         expectedRunIdentity: params.expectedRunIdentity
       })
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.completeMerge',
     permission: 'workspace',
     share: 'not-shared',
     params: WorktreeSelector,
     handler: async (params, { runtime }) => runtime.completeRuntimeGitMerge(params.worktree)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.abortRebase',
     permission: 'workspace',
     share: 'not-shared',
@@ -108,10 +112,16 @@ export const GIT_METHODS = [
     permission: 'workspace',
     share: 'not-shared',
     params: GitContinueRebase,
-    handler: async (params, { runtime }) =>
-      runtime.continueRuntimeGitRebase(params.worktree, params.action, {
-        expected: params.expected
-      })
+    handler: async (params, { runtime }) => {
+      const run = () =>
+        runtime.continueRuntimeGitRebase(params.worktree, params.action, {
+          expected: params.expected
+        })
+      // An effect sends `inspect` unasked, so it stays passive; Continue and Skip are user acts.
+      return params.action === 'inspect'
+        ? run()
+        : runtime.runRuntimeGitUserAct(params.worktree, run)
+    }
   }),
   defineMethod({
     name: 'git.rebaseAutoStash',
@@ -121,7 +131,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) => runtime.readRuntimeGitRebaseAutoStash(params.worktree)
   }),
   ...GIT_COMMIT_ACTION_METHODS,
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.checkout',
     permission: 'workspace',
     share: 'not-shared',
@@ -133,8 +143,9 @@ export const GIT_METHODS = [
     name: 'git.localBranches',
     permission: 'workspace',
     share: 'not-shared',
-    params: WorktreeSelector,
-    handler: async (params, { runtime }) => runtime.listRuntimeGitLocalBranches(params.worktree)
+    params: GitLocalBranches,
+    handler: async (params, { runtime }) =>
+      runtime.listRuntimeGitLocalBranches(params.worktree, params.wakeWslDistro === true)
   }),
   ...GIT_BRANCH_METHODS,
   ...GIT_DIFF_METHODS,
@@ -152,9 +163,14 @@ export const GIT_METHODS = [
     share: 'not-shared',
     params: GitCommitCompare,
     handler: async (params, { runtime }) =>
-      runtime.getRuntimeGitCommitCompare(params.worktree, params.commitId, params.repoPath)
+      runtime.getRuntimeGitCommitCompare(
+        params.worktree,
+        params.commitId,
+        params.repoPath,
+        params.wakeWslDistro === true
+      )
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.fetch',
     permission: 'workspace',
     share: 'not-shared',
@@ -162,15 +178,20 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.fetchRuntimeGit(params.worktree, params.pushTarget, params.forSync)
   }),
+  // Not a user act: safe-auto fork sync sends this on every catalog load.
   defineMethod({
     name: 'git.forkSync',
     permission: 'workspace',
     share: 'not-shared',
     params: GitForkSync,
     handler: async (params, { runtime }) =>
-      runtime.syncRuntimeGitForkDefaultBranch(params.worktree, params.expectedUpstream)
+      runtime.syncRuntimeGitForkDefaultBranch(
+        params.worktree,
+        params.expectedUpstream,
+        params.background
+      )
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.pull',
     permission: 'workspace',
     share: 'not-shared',
@@ -178,7 +199,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.pullRuntimeGit(params.worktree, params.pushTarget, params.afterFetch)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.fastForward',
     permission: 'workspace',
     share: 'not-shared',
@@ -188,7 +209,7 @@ export const GIT_METHODS = [
         ? runtime.fastForwardRuntimeGit(params.worktree)
         : runtime.fastForwardRuntimeGit(params.worktree, params.pushTarget)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.rebaseFromBase',
     permission: 'workspace',
     share: 'not-shared',
@@ -196,7 +217,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.rebaseRuntimeGitFromBase(params.worktree, params.baseRef)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.push',
     permission: 'workspace',
     share: 'not-shared',
@@ -209,7 +230,7 @@ export const GIT_METHODS = [
         params.forceWithLease
       )
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.commit',
     permission: 'workspace',
     share: 'not-shared',
@@ -218,7 +239,7 @@ export const GIT_METHODS = [
       runtime.commitRuntimeGit(params.worktree, params.message, params.repoPath)
   }),
   ...GIT_COMMIT_MESSAGE_GENERATION_METHODS,
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.stage',
     permission: 'workspace',
     share: 'not-shared',
@@ -226,7 +247,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.stageRuntimeGitPath(params.worktree, params.filePath)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.bulkStage',
     permission: 'workspace',
     share: 'not-shared',
@@ -239,7 +260,7 @@ export const GIT_METHODS = [
         params.repoPath
       )
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.resolveConflict',
     permission: 'workspace',
     share: 'not-shared',
@@ -247,7 +268,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.resolveRuntimeGitConflict(params.worktree, params.filePath, params.resolution)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.unstage',
     permission: 'workspace',
     share: 'not-shared',
@@ -255,7 +276,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.unstageRuntimeGitPath(params.worktree, params.filePath)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.bulkUnstage',
     permission: 'workspace',
     share: 'not-shared',
@@ -263,7 +284,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.bulkUnstageRuntimeGitPaths(params.worktree, params.filePaths, params.repoPath)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.discard',
     permission: 'workspace',
     share: 'not-shared',
@@ -271,7 +292,7 @@ export const GIT_METHODS = [
     handler: async (params, { runtime }) =>
       runtime.discardRuntimeGitPath(params.worktree, params.filePath)
   }),
-  defineMethod({
+  defineGitUserActMethod({
     name: 'git.bulkDiscard',
     permission: 'workspace',
     share: 'not-shared',
@@ -283,5 +304,6 @@ export const GIT_METHODS = [
         params.repoPath,
         params.stagedPaths
       )
-  })
+  }),
+  ...GIT_REMOTE_URL_METHODS
 ]

@@ -119,7 +119,15 @@ export function useMobileSessionController() {
     connState: tabSwitching.connState
   })
   const openNativeSession = useMobileStructuredSessionOpening(tabSwitching)
-  useNotificationPaneNavigation({ ...tabSwitching, openNativeSession })
+  useNotificationPaneNavigation({
+    sessionTabs: tabSwitching.sessionTabs,
+    terminalsLoaded: tabSwitching.terminalsLoaded,
+    connState: tabSwitching.connState,
+    switchSessionTab: tabSwitching.switchSessionTab,
+    worktreeId: tabSwitching.worktreeId,
+    openNativeSession,
+    awaitingInitialRouteOpenRef: tabSwitching.awaitingInitialRouteOpenRef
+  })
   useMarkViewedAgentRead(tabSwitching.client, tabSwitching.connState, tabSwitching.activeSessionTab)
   // Read terminal preferences through the shared settings.get cache instead of a standalone RPC.
   const [terminalHostSettings, setTerminalHostSettings] = useState<TerminalHostSettings>()
