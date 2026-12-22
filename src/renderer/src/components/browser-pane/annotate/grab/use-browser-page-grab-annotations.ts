@@ -73,8 +73,7 @@ export function useBrowserPageGrabAnnotations({
   }, [browserAnnotationsLength, grab, grabIntent, pendingAnnotationPayload, toolTargetId])
   // Why: Radix fires onOpenChange(false) before onSelect, so this flag lets onOpenChange skip the rearm that would clear the payload first.
   const grabMenuActionTakenRef = useRef(false)
-  const recordFeatureInteraction = appStoreActions.recordFeatureInteraction
-  const addBrowserPageAnnotation = appStoreActions.addBrowserPageAnnotation
+  const { recordFeatureInteraction, addBrowserPageAnnotation } = appStoreActions
 
   const { clearGrabToast, showGrabToast, showGrabScreenshotToast, ...toastState } =
     useGrabToastState({
@@ -170,6 +169,9 @@ export function useBrowserPageGrabAnnotations({
 
   const startGrabIntent = useCallback(
     (nextIntent: GrabIntent): void => {
+      // GRAB-DEBUG 临时插桩：打印进入抓取的调用栈，定位分隔条拖动误入抓取的根因，验证后删除
+      console.warn('[GRAB-DEBUG] startGrabIntent', nextIntent, 'state=', grab.state)
+      console.warn(new Error('[GRAB-DEBUG] stack').stack)
       recordFeatureInteraction('browser-grab')
       if (nextIntent === 'annotate') {
         recordFeatureInteraction('browser-annotations')

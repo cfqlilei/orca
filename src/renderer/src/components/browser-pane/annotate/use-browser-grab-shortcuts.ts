@@ -1,3 +1,4 @@
+import { logGrabShortcut } from './browser-grab-shortcut-debug'
 import { useBrowserAnnotateKeys } from '../host-guest/input/use-browser-annotate-keys'
 import { useEffect } from 'react'
 import { getShortcutPlatform } from '@/lib/keyboard/shortcut-platform'
@@ -74,6 +75,7 @@ export function useBrowserGrabShortcuts({
         : keybindingMatchesAction('browser.annotateElement', e, shortcutPlatform, keybindings)
           ? 'annotate'
           : null
+      logGrabShortcut(e, intent, chromeShortcutScope)
       if (
         intent === null ||
         // A pane already acted on the key, e.g. a streamed page forwarding Cmd+C as a remote copy.
