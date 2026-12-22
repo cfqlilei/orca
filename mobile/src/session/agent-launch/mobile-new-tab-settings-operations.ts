@@ -33,6 +33,16 @@ const rawNewTabSettingsRead = bindDeferredRpcOperation(
 )
 export const newTabSettingsRead = connectionHostSettingsRead(rawNewTabSettingsRead, 'in-flight')
 
+/** 手机只接收展示信息，启动命令与参数留在宿主。 */
+const mobileAgentPresetsSchema = z.array(
+  z.object({
+    id: z.string().min(1),
+    agent: z.custom<TuiAgent>(isTuiAgent),
+    name: z.string().optional(),
+    hidden: z.boolean().optional()
+  })
+)
+
 export const agentLaunchPolicyRead = bindDeferredRpcOperation(
   defineRpcOperation({
     name: 'settings.mobile-automation-agent-policy',
@@ -50,6 +60,7 @@ export const agentLaunchPolicyRead = bindDeferredRpcOperation(
               .custom<TuiAgent | 'blank'>((value) => isTuiAgent(value) || value === 'blank')
               .nullable()
           ),
+          agentLaunchPresets: mobileAgentPresetsSchema.optional(),
           disabledTuiAgents: z.array(z.string()).optional()
         })
       })
@@ -57,9 +68,10 @@ export const agentLaunchPolicyRead = bindDeferredRpcOperation(
   })
 )
 
-type AgentLaunchPolicy = {
+export type AgentLaunchPolicy = {
   defaultTuiAgent?: TuiAgent | 'blank' | null
   disabledTuiAgents?: string[]
+  agentLaunchPresets?: z.infer<typeof mobileAgentPresetsSchema>
 }
 
 /**
@@ -90,6 +102,7 @@ export function withServerAgentPolicy(
   return {
     ...settings,
     defaultTuiAgent: policy.defaultTuiAgent ?? null,
+    agentLaunchPresets: policy.agentLaunchPresets,
     disabledTuiAgents: policy.disabledTuiAgents ?? []
   }
 }

@@ -44,12 +44,14 @@ export function resolveFolderWorkspaceLaunchDraft(
   return (draftPrompt ?? prompt.trim()) || null
 }
 
-export function buildFolderWorkspaceLinkedStartupPlan(args: {
+/** 普通与关联工作项共用同一配置投影，仅提示词交付方式不同。 */
+export function buildFolderWorkspaceStartupPlan(args: {
   agent: TuiAgent
   settings?: AgentStartupSettings
-  linkedWorkItem: LinkedWorkItemSummary
+  linkedWorkItem: LinkedWorkItemSummary | null
   note: string
   agentCmdOverrides: Record<string, string> | undefined
+  presetId?: string
   agentArgs?: string | null
   sessionOptions?: Readonly<Record<string, SessionOptionValue>>
   sessionOptionsOverrideAgentArgs?: boolean
@@ -61,6 +63,7 @@ export function buildFolderWorkspaceLinkedStartupPlan(args: {
   const inputs = resolveAgentStartupPlanInputs({
     agent: args.agent,
     settings: args.settings ?? { agentCmdOverrides: args.agentCmdOverrides },
+    presetId: args.presetId,
     agentArgs: args.settings ? args.agentArgs : (args.agentArgs ?? null),
     sessionOptions: args.sessionOptions,
     platform: args.platform,
@@ -69,6 +72,9 @@ export function buildFolderWorkspaceLinkedStartupPlan(args: {
   })
   if (args.agentEnv) {
     inputs.agentEnv = args.agentEnv
+  }
+  if (!args.linkedWorkItem) {
+    return buildAgentStartupPlan({ ...inputs, prompt: args.note, allowEmptyPromptLaunch: true })
   }
   const linkedDraftPrompt = resolveFolderWorkspaceLaunchDraft(args.linkedWorkItem, args.note)
   const draftLaunchPlan = linkedDraftPrompt

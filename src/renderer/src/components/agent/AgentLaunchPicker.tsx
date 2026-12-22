@@ -225,7 +225,9 @@ export const AgentLaunchPicker = memo(
       },
       [onPick]
     )
-    const entry = entries.find((entry) => entry.agent === agent)
+    const entry = entries.find(
+      (entry) => entry.agent === agent && entry.presetId === value?.presetId
+    )
     const draft = entry
       ? ((value?.agent === entry.agent ? value : undefined) ??
         draftForEntry?.(entry) ??
@@ -234,7 +236,7 @@ export const AgentLaunchPicker = memo(
     // Why keyed on the draft's content and UI language: forms re-derive an equal draft on every
     // render, the summary rebuilds the agent's model catalog, and its labels are translated.
     const summaryKey =
-      entry && draft && !setupDisabled && triggerLabel === undefined
+      entry && !entry.presetId && draft && !setupDisabled && triggerLabel === undefined
         ? JSON.stringify([languageRevision, draft])
         : null
     const pickedModel = usePickedAgentModel(
@@ -269,7 +271,7 @@ export const AgentLaunchPicker = memo(
             ? `${entry?.label ?? getAgentLabel(agent)} ${t('agentPicker.chatTag', '(Chat)')}`
             : (entry?.label ?? getAgentLabel(agent))
       : (emptyLabel ?? selectLabel)
-    const shownLabel = triggerLabel ?? agentLabel
+    const shownLabel = entry?.presetId ? entry.label : (triggerLabel ?? agentLabel)
     const triggerName =
       shownLabel === selectLabel
         ? selectLabel
@@ -278,7 +280,8 @@ export const AgentLaunchPicker = memo(
     useEffect(() => AgentLaunchPickerPopupBody.preload(), [])
     const zeroReady = menu !== 'pending' && isAgentMenuZeroReady(model) && !initialQuery.trim()
     const settled = model.state === 'settled'
-    const tabbed = settled && !setupDisabled && !zeroReady
+    const tabbed =
+      settled && !setupDisabled && !zeroReady && !entries.some((entry) => entry.presetId)
     const blankTerminal: AgentPickerChoice | null = onSelectBlankTerminal
       ? {
           id: 'blank',
@@ -365,6 +368,7 @@ export const AgentLaunchPicker = memo(
                   entries={entries}
                   pendingEntries={pendingEntries}
                   pending={Boolean(getPendingEntries)}
+                  setupDisabled={setupDisabled}
                   agent={agent}
                   value={value}
                   draftForEntry={draftForEntry}
@@ -392,7 +396,12 @@ export const AgentLaunchPicker = memo(
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {LaunchDefaultsFields && entry && draft && !setupDisabled && !entry.textGeneration
+        {LaunchDefaultsFields &&
+        entry &&
+        !entry.presetId &&
+        draft &&
+        !setupDisabled &&
+        !entry.textGeneration
           ? portalOrInline(
               <LaunchDefaultsFields
                 entry={entry}

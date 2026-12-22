@@ -33,6 +33,7 @@ export function buildFolderWorkspaceStartupPayload({
         ...(startupPlan.launchToken ? { launchToken: startupPlan.launchToken } : {}),
         launchAgent: quickAgent,
         freshAgentLaunch: {
+          ...(launchInputs?.presetId ? { presetId: launchInputs.presetId } : {}),
           agentArgs: launchInputs ? launchInputs.agentArgs : requestedAgentArgs,
           sessionOptions,
           prompt: launchDraftPrompt ?? note,

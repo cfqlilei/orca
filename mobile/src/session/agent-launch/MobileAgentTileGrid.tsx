@@ -33,10 +33,13 @@ export function MobileAgentTileGrid({
   return (
     <View style={styles.grid}>
       {rows.map((row) => (
-        <View key={row.options.map((option) => option.agent).join(':')} style={styles.gridRow}>
+        <View
+          key={row.options.map((option) => option.presetId ?? option.agent).join(':')}
+          style={styles.gridRow}
+        >
           {row.options.map((option) => (
             <Pressable
-              key={option.agent}
+              key={option.presetId ?? option.agent}
               onPress={() => onPick(option)}
               accessibilityRole="button"
               accessibilityLabel={option.label}

@@ -35,6 +35,7 @@ import type { AgentTerminalLaunchCompletion } from '@/lib/agent-session/launch/s
 
 /** Paired web tabs are host-owned; never create a local tab, and return tabId:null. */
 export async function launchAgentInWebHostTab(args: {
+  presetId?: string
   agent: TuiAgent
   worktreeId: string
   workspaceExecutionHostId?: LaunchAgentInNewTabArgs['workspaceExecutionHostId']
@@ -124,6 +125,7 @@ export async function launchAgentInWebHostTab(args: {
       ...(viewMode ? { viewMode } : {}),
       agentSessionKind: 'fresh',
       launchAgent: agent,
+      ...(args.presetId ? { presetId: args.presetId } : {}),
       agent,
       ...inputs,
       ...(complete
@@ -131,6 +133,9 @@ export async function launchAgentInWebHostTab(args: {
         : {}),
       ...hostedAgentPromptRequest(startup, prompt, promptDelivery),
       legacyAgentLaunch: async () => {
+        if (args.presetId) {
+          throw new Error('宿主不支持独立启动配置')
+        }
         if (
           !Object.keys(args.sessionOptions ?? {}).length &&
           args.actionAgentArgs === undefined &&

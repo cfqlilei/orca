@@ -13,7 +13,7 @@ import type {
 import type { GitHubProjectIdentity as GitHubProjectRef } from '../../../../src/shared/github/projects/project-identity'
 import type { PersistedTrustedOrcaHooks } from '../../../../src/shared/workspace-setup/orca-yaml-hook-types'
 import type { SparsePreset } from '../../../../src/shared/worktree/create-types'
-import type { WorkspaceAgentChoice } from '../../new-workspace/creation/workspace-agent-selection'
+import { useWorkspaceAgentState } from './use-workspace-agent-state'
 import type {
   DetailPayload,
   GitHubAssignableUser,
@@ -71,11 +71,7 @@ export function useMobileTasksWorkspaceAndProjectState(model: RouteAndItemStateM
     null
   )
   const [workspaceSparseSaving, setWorkspaceSparseSaving] = useState(false)
-  const [workspaceAgent, setWorkspaceAgent] = useState<WorkspaceAgentChoice | null>(null)
-  const [workspaceAgentOverridden, setWorkspaceAgentOverridden] = useState(false)
-  const [workspaceDetectedAgentIds, setWorkspaceDetectedAgentIds] = useState<Set<string> | null>(
-    null
-  )
+  const agentState = useWorkspaceAgentState()
   const [workspaceSshState, setWorkspaceSshState] = useState<WorkspaceSshRecord | null>(null)
   const [workspaceSshConnecting, setWorkspaceSshConnecting] = useState(false)
   const [showWorkspaceAgentPicker, setShowWorkspaceAgentPicker] = useState(false)
@@ -243,12 +239,7 @@ export function useMobileTasksWorkspaceAndProjectState(model: RouteAndItemStateM
     setWorkspaceSparseDraft,
     workspaceSparseSaving,
     setWorkspaceSparseSaving,
-    workspaceAgent,
-    setWorkspaceAgent,
-    workspaceAgentOverridden,
-    setWorkspaceAgentOverridden,
-    workspaceDetectedAgentIds,
-    setWorkspaceDetectedAgentIds,
+    ...agentState,
     workspaceSshState,
     setWorkspaceSshState,
     workspaceSshConnecting,

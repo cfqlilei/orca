@@ -1,3 +1,4 @@
+import { applyAgentLaunchPreset } from '../choices/agent-launch-presets'
 import type { GlobalSettings } from '../../settings/global-settings-types'
 import type { SessionOptionValue } from '../../native-chat/input/native-chat-session-options'
 import type { TuiAgent } from '../catalog/tui-agent'
@@ -14,6 +15,7 @@ export type AgentStartupSettings = Partial<
   Pick<
     GlobalSettings,
     | 'agentCmdOverrides'
+    | 'agentLaunchPresets'
     | 'agentDefaultArgs'
     | 'agentLaunchChoices'
     | 'agentDefaultEnv'
@@ -47,6 +49,7 @@ export function resolveAgentStartupPlanInputs(args: {
   isRemote: boolean
   /** Replaces the configured default args for this launch; `null` is "no arguments". */
   agentArgs?: string | null
+  presetId?: string
   /** An automation's saved extras, merged over the resolved args; invalid extras throw. */
   extraAgentArgs?: string
   /** Pass the actual PTY shell; omission is valid only when the Settings shell is what the PTY receives. */
@@ -56,8 +59,11 @@ export function resolveAgentStartupPlanInputs(args: {
   /** Orca types into this launch after start (worker, automation, handoff), not a user. */
   suppressStartupUpdatePrompt?: boolean
 }): AgentStartupPlanInputs {
-  const { agent, platform, isRemote, sessionOptions } = args
-  const settings = agentLaunchPermissionSettings(agent, args.settings, sessionOptions)
+  const { agent, platform, isRemote } = args
+  const sessionOptions = args.presetId ? undefined : args.sessionOptions
+  const settings = args.presetId
+    ? applyAgentLaunchPreset(args.settings, agent, args.presetId)
+    : agentLaunchPermissionSettings(agent, args.settings, sessionOptions)
   const shell =
     args.shell ??
     resolveLocalWindowsAgentStartupShell({
@@ -68,7 +74,7 @@ export function resolveAgentStartupPlanInputs(args: {
   const options = terminalSessionOptionInputs({
     agent,
     settings,
-    agentArgs: args.agentArgs,
+    agentArgs: args.presetId ? undefined : args.agentArgs,
     sessionOptions,
     yieldToAgentArgs: args.sessionOptionsYieldToAgentArgs,
     command: settings.agentCmdOverrides?.[agent],

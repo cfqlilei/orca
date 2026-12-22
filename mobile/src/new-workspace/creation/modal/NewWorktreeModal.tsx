@@ -245,7 +245,7 @@ function NewWorktreeModalContent(props: NewWorktreeModalProps) {
   const groupCreate = useGroupWorkspaceCreate({
     group,
     name: composer.name,
-    agent: agentSelection.selectedAgent.id,
+    agent: agentSelection.selectedAgent,
     setError,
     onCreated,
     onClose

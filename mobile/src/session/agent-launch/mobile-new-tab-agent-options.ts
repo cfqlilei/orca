@@ -1,3 +1,5 @@
+import { mobileAgentCatalog } from '../../agents/mobile-agent-catalog'
+import type { AgentLaunchPreset } from '../../../../src/shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
 import { listedAgentIds } from '../../../../src/shared/agent-launch/picker/agent-launch-picker-listing'
 import { TUI_AGENT_DISPLAY_NAMES as MOBILE_TUI_AGENT_LABELS } from '../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
@@ -5,10 +7,12 @@ import { TUI_AGENT_DISPLAY_NAMES as MOBILE_TUI_AGENT_LABELS } from '../../../../
 export type MobileNewTabAgentSettings = {
   defaultTuiAgent?: TuiAgent | 'blank' | null
   disabledTuiAgents?: unknown
+  agentLaunchPresets?: AgentLaunchPreset[]
 }
 
 export type MobileNewTabAgentOption = {
   agent: TuiAgent
+  presetId?: string
   label: string
   /** The host can't run this agent as a chat. */
   cliOnly?: boolean
@@ -43,11 +47,21 @@ export function buildMobileNewTabAgentOptions(
   if (!detectedAgentIds) {
     return []
   }
-  return orderMobileNewTabAgents(
+  const enabled = orderMobileNewTabAgents(
     settings?.defaultTuiAgent,
     detectedAgentIds,
     settings?.disabledTuiAgents
-  ).map((agent) => ({
+  )
+  if (settings?.agentLaunchPresets) {
+    return mobileAgentCatalog(settings.agentLaunchPresets)
+      .filter(({ id }) => enabled.includes(id))
+      .map(({ id: agent, label, presetId }) => ({
+        agent,
+        label,
+        ...(presetId ? { presetId } : {})
+      }))
+  }
+  return enabled.map((agent) => ({
     agent,
     label: MOBILE_TUI_AGENT_LABELS[agent]
   }))

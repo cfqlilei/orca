@@ -112,12 +112,17 @@ export function AgentLaunchPickerMenu({
   const focusSearch = useCallback(() => {
     root.current?.querySelector<HTMLInputElement>('input')?.focus({ preventScroll: true })
   }, [])
-  const setups = setupDisabled ? [] : searchAgentPickerSetups(entries, query)
+  const setups = setupDisabled
+    ? []
+    : searchAgentPickerSetups(
+        entries.filter((entry) => !entry.presetId),
+        query
+      )
   const zeroReady = !query.trim() && isAgentMenuZeroReady(model)
   const visible = zeroReady ? [] : listAgentPickerEntries(entries, query, [value?.agent, agent])
   // Filtering changes presentation; an active owner survives its result row disappearing.
   if (activeSetup) {
-    const entry = entries.find((entry) => entry.agent === activeSetup.agent)
+    const entry = entries.find((entry) => !entry.presetId && entry.agent === activeSetup.agent)
     if (
       entry &&
       activeSetup.preset &&
@@ -245,14 +250,18 @@ export function AgentLaunchPickerMenu({
                 const source = draftForEntry?.(entry)
                 return (
                   <AgentPickerMenuRow
-                    key={entry.agent}
+                    key={entry.presetId ?? entry.agent}
                     draftScope={draftScope}
                     entry={entry}
                     mode={mode}
                     searchDefault={showSearchDefault && entry === firstEntry}
                     source={source}
-                    selected={value?.agent === entry.agent ? value : undefined}
-                    setupDisabled={setupDisabled}
+                    selected={
+                      value?.agent === entry.agent && value.presetId === entry.presetId
+                        ? value
+                        : undefined
+                    }
+                    setupDisabled={setupDisabled || Boolean(entry.presetId)}
                     openSetup={openSetup}
                     onSetupOpenChange={setActiveSetup}
                     returnFocus={hideSearch ? undefined : focusSearch}
@@ -260,9 +269,13 @@ export function AgentLaunchPickerMenu({
                     terminalBlocked={terminalBlocked}
                     runLaunch={runLaunch}
                     onSelectAgent={onSelectAgent}
-                    isDefault={defaultAgent === entry.agent}
+                    isDefault={!entry.presetId && defaultAgent === entry.agent}
                     onSetDefault={onSetDefault}
-                    shortcut={mode !== 'select' ? shortcutLabels?.get(entry.agent) : undefined}
+                    shortcut={
+                      !entry.presetId && mode !== 'select'
+                        ? shortcutLabels?.get(entry.agent)
+                        : undefined
+                    }
                   />
                 )
               })}

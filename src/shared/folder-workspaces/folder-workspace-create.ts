@@ -23,6 +23,7 @@ export type FolderWorkspaceCreateInput = {
   startupPrompt?: string
   startupDraft?: string
   startupAgentArgs?: string | null
+  startupPresetId?: string
   startupSessionOptions?: Record<string, string>
   startupLaunchPreferences?: AgentLaunchPreferences
   launchSource?: string

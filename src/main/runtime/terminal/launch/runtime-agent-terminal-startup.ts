@@ -185,6 +185,7 @@ async function buildRuntimeAgentTerminalStartupOptions(
     inputs: resolveWslHostAgentLaunchInputs(
       await withAntigravityAgentViewOnStart(
         resolveAgentStartupPlanInputs({
+          presetId: opts.presetId,
           agent,
           settings,
           platform: runtime.platform,

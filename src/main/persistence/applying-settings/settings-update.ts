@@ -9,6 +9,7 @@ import {
   normalizeNativeChatProviderChoices
 } from '../../../shared/native-chat/settings/native-chat-providers'
 import { resolveNestedWorkerMaxDepth } from '../../../shared/orchestration/workers/nested-worker-depth'
+import { assertAgentLaunchPresets } from '../../../shared/agent-launch/choices/agent-launch-presets'
 import { sanitizeAgentLaunchProfileUpdates } from '../../../shared/agent-launch/choices/tui-agent-launch-defaults'
 import { normalizeTerminalQuickCommands } from '../../../shared/terminal/quick-commands/terminal-quick-commands'
 import { assertTerminalQuickCommandsStorable } from '../../../shared/terminal/quick-commands/terminal-quick-command-prompt-limit'
@@ -151,6 +152,9 @@ export function updateSettings(
       operations.state.settings.workspaceCleanupPolicy,
       updates.workspaceCleanupPolicy
     )
+  }
+  if (updates.agentLaunchPresets !== undefined) {
+    assertAgentLaunchPresets(updates.agentLaunchPresets)
   }
   sanitizeAgentLaunchProfileUpdates(sanitizedUpdates, updates)
   if ('nativeChatPermissionMode' in updates || 'agentPermissionDefault' in updates) {

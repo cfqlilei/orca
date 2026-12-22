@@ -1,3 +1,4 @@
+import { withAgentLaunchPresets } from '../../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import {
   agentMenuContextKeys,
   createAgentMenuTerminalPendingSelector,
@@ -207,7 +208,7 @@ export function useAgentMenuObservation(
     ? undefined
     : ExecutionHost.parseExecutionHostId(facts.executionHostId)?.id
   const { detectedIds } = detection
-  const rows = buildNewTabAgentMenuRows({
+  const baseRows = buildNewTabAgentMenuRows({
     settings,
     detectedOnHost: detectedIds,
     chatAgents,
@@ -218,6 +219,11 @@ export function useAgentMenuObservation(
     includeChatOnlyInstalled: options?.includeChatOnlyInstalled,
     hostPlatform: facts.hostPlatform
   }).map((row) => ({ ...row, executionHostId }))
+  const rows = withAgentLaunchPresets(
+    baseRows,
+    detectedIds,
+    options?.terminalOffered ? settings?.agentLaunchPresets : undefined
+  )
   const { acquisitionKey, contextKey } = agentMenuContextKeys(workspace, launchCwd, facts)
   const model: NewTabAgentMenuModel = loading
     ? {

@@ -141,11 +141,15 @@ export function NewWorktreeModalDrawers(props: {
             ? { label: t('common.retry', 'Retry'), onPress: props.agentPicker.retry }
             : undefined
         }
-        items={props.agentPicker.options}
+        items={props.agentPicker.options.map((option) => ({
+          ...option,
+          id: option.presetId ?? option.id,
+          option
+        }))}
         selectedId={props.agentPicker.selectedId}
-        onSelect={props.onAgentChange}
+        onSelect={({ option }) => props.onAgentChange(option)}
         onClose={props.onTransitionToForm}
-        renderIcon={(agent) => <MobileAgentIcon agentId={agent.id} size={20} />}
+        renderIcon={(agent) => <MobileAgentIcon agentId={agent.option.id} size={20} />}
       />
 
       <OrcaHookTrustDrawer

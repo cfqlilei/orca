@@ -166,6 +166,7 @@ function openAgentInNewTab(
       base: resolveAgentStartupPlanInputs({
         agent,
         settings: { ...store.settings, agentLaunchChoices },
+        presetId: args.presetId,
         agentArgs,
         sessionOptions,
         sessionOptionsYieldToAgentArgs: args.sessionOptionsYieldToAgentArgs,
@@ -184,6 +185,7 @@ function openAgentInNewTab(
       return null
     }
     const webHostDelivery = launchAgentInWebHostTab({
+      presetId: args.presetId,
       agent,
       worktreeId,
       environmentId: runtimeEnvironmentId,
@@ -225,6 +227,7 @@ function openAgentInNewTab(
     newTabPromptLaunchesThroughHost({ promptDelivery, pastesPrompt: true, isRemote })
   ) {
     const launched = launchNewTabPromptThroughHost({
+      presetId: args.presetId,
       agent,
       worktreeId,
       ...(groupId ? { groupId } : {}),
