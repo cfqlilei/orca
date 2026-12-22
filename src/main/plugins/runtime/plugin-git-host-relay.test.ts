@@ -17,8 +17,8 @@ function reply(result: unknown): RuntimeRpcResponse<unknown> {
   return { id: 'req-1', ok: true, result, _meta: { runtimeId: 'rt-1' } }
 }
 
-function refusal(message: string): RuntimeRpcResponse<unknown> {
-  return { id: 'req-1', ok: false, error: { code: 'boom', message, data: undefined } }
+function refusal(message: string, code = 'boom'): RuntimeRpcResponse<unknown> {
+  return { id: 'req-1', ok: false, error: { code, message, data: undefined } }
 }
 
 function relay(options: { paired?: Record<string, string>; call?: RelayCall }): PluginGitHostRelay {
@@ -78,6 +78,23 @@ describe('createPluginGitHostRelay', () => {
       code: 'unavailable',
       message: 'server refused'
     })
+  })
+
+  it('仅仓库扫描方法缺失时报告能力错误，不回显服务原文', async () => {
+    const missing = relay({ call: async () => refusal('内部信息', 'method_not_found') })
+    await expect(
+      missing.callRuntimeEnvironment('env-1', 'worktree.scanGitRepos', {})
+    ).rejects.toMatchObject({
+      code: 'action_failed',
+      message: expect.stringContaining('worktree.scanGitRepos')
+    })
+    await expect(missing.callRuntimeEnvironment('env-1', 'git.fetch', {})).rejects.toMatchObject({
+      code: 'unavailable'
+    })
+    const offline = relay({ call: async () => refusal('offline') })
+    await expect(
+      offline.callRuntimeEnvironment('env-1', 'worktree.scanGitRepos', {})
+    ).rejects.toMatchObject({ code: 'unavailable' })
   })
 
   it('TC-RELAY-5 异常：传输失败原样抛出，不回落本机', async () => {

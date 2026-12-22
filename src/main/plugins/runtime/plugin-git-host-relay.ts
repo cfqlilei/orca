@@ -73,6 +73,13 @@ export function createPluginGitHostRelay(deps: PluginGitHostRelayDeps): PluginGi
         }
       )
       if (!response.ok) {
+        // 缺少扫描方法说明服务可达，但当前服务包不支持仓库发现。
+        if (method === 'worktree.scanGitRepos' && response.error.code === 'method_not_found') {
+          throw new PluginHostCallError(
+            'action_failed',
+            '远端 Orca 服务缺少 Git 仓库扫描方法 worktree.scanGitRepos'
+          )
+        }
         throw new PluginHostCallError('unavailable', response.error.message)
       }
       return response.result
