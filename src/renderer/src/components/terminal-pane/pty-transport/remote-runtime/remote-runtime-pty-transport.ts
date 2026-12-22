@@ -3931,6 +3931,9 @@ export function createRemoteRuntimePtyTransport(
             )
           : undefined
       const legacyCreate = async (epoch = connectLifecycleEpoch) => {
+        if (freshLaunch?.presetId) {
+          throw new Error('宿主不支持独立启动配置')
+        }
         const fallback = freshLaunch?.legacy?.()
         const plan = fallback?.startupPlan
         if (plan && freshLaunch?.recovery) {
@@ -4037,6 +4040,7 @@ export function createRemoteRuntimePtyTransport(
                       ...(composed
                         ? {
                             ...agentSessionCreateRequest({
+                              presetId: freshLaunch?.presetId,
                               worktreeId,
                               agent: launchAgentToSend!,
                               ...composed,

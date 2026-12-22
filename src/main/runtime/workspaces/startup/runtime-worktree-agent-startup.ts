@@ -49,6 +49,7 @@ type StartupEnvironment = {
   getLaunchRuntime: (agent: TuiAgent) => ReturnType<typeof resolveStartupAgentLaunchRuntime>
   /** Replaces the configured arguments for this launch; `null` means none. */
   agentArgs?: string | null
+  presetId?: string
   /** An automation's saved extras, merged over the launch's arguments. */
   sessionOptions?: Readonly<Record<string, SessionOptionValue>>
   extraAgentArgs?: string
@@ -115,6 +116,7 @@ export async function buildWorktreeStartupForDraft(
 
   const { platform, shell, launchRuntime } = environment.getLaunchRuntime(agent)
   const resolvedInputs = resolveAgentStartupPlanInputs({
+    presetId: environment.presetId,
     agent,
     settings,
     platform,
@@ -204,6 +206,7 @@ export async function buildWorktreeStartupForAgent(
   }
   const { platform, shell, launchRuntime } = environment.getLaunchRuntime(agent)
   const resolvedInputs = resolveAgentStartupPlanInputs({
+    presetId: environment.presetId,
     agent,
     settings,
     platform,
@@ -271,6 +274,14 @@ export async function buildWorktreeStartupForAgent(
   }
 }
 
+/** 工作区启动器既可立即返回，也可等待宿主解析完成。 */
+type WorktreeAgentStartup = {
+  agent: TuiAgent
+  startup: WorktreeStartupLaunch
+  followup?: WorktreeStartupFollowup
+  launchRuntime: AgentLaunchRuntime | Error
+}
+
 export async function resolveWorktreeCreateAgentStartup(
   args: Omit<RuntimeManagedWorktreeCreateArgs, 'repoSelector' | 'name'>,
   build: (
@@ -279,6 +290,7 @@ export async function resolveWorktreeCreateAgentStartup(
     preferences: AgentLaunchPreferences | undefined,
     inputs: {
       agentArgs?: string | null
+      presetId?: string
       sessionOptions?: Readonly<Record<string, SessionOptionValue>>
       extraAgentArgs?: string
       suppressStartupUpdatePrompt?: boolean
@@ -286,25 +298,14 @@ export async function resolveWorktreeCreateAgentStartup(
       onPromptCarry?: (carried: boolean) => void
       forceLine?: true
     }
-  ) =>
-    | Promise<{
-        agent: TuiAgent
-        startup: WorktreeStartupLaunch
-        followup?: WorktreeStartupFollowup
-        launchRuntime: AgentLaunchRuntime | Error
-      }>
-    | {
-        agent: TuiAgent
-        startup: WorktreeStartupLaunch
-        followup?: WorktreeStartupFollowup
-        launchRuntime: AgentLaunchRuntime | Error
-      }
+  ) => Promise<WorktreeAgentStartup> | WorktreeAgentStartup
 ) {
   if (args.startup || !args.startupAgent) {
     return null
   }
   const built = await build(args.startupAgent, args.startupPrompt, args.startupLaunchPreferences, {
     ...(args.startupAgentArgs !== undefined ? { agentArgs: args.startupAgentArgs } : {}),
+    ...(args.startupPresetId ? { presetId: args.startupPresetId } : {}),
     ...(args.startupSessionOptions ? { sessionOptions: args.startupSessionOptions } : {}),
     ...(args.startupExtraAgentArgs ? { extraAgentArgs: args.startupExtraAgentArgs } : {}),
     ...(args.startupSuppressUpdatePrompt ? { suppressStartupUpdatePrompt: true } : {}),

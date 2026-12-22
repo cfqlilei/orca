@@ -64,7 +64,9 @@ export function renderMobileTasksWorkspaceCreateDrawer(
     ? t('tasks.workspaceCreateDrawer.connectFirst', 'Connect repository first')
     : workspaceAgentDetectionPending
       ? t('tasks.workspaceCreateDrawer.detectingAgents', 'Detecting agents...')
-      : workspaceAgentLabel(t, resolvedWorkspaceAgent)
+      : typeof model.workspaceAgentPick === 'object' && model.workspaceAgentPick
+        ? model.workspaceAgentPick.label
+        : workspaceAgentLabel(t, resolvedWorkspaceAgent)
   const creating = workspaceCreateDraft != null && creatingKey === workspaceCreateDraft.item.key
   return (
     <BottomDrawer
@@ -201,7 +203,7 @@ export function renderMobileTasksWorkspaceCreateDrawer(
                   workspaceCreateDraft.item,
                   workspaceCreateDraft.repoIdOverride,
                   undefined,
-                  resolvedWorkspaceAgent,
+                  model.workspaceAgentPick ?? resolvedWorkspaceAgent,
                   workspaceNameDraft.trim(),
                   undefined,
                   workspaceBaseBranch?.refName,
@@ -270,10 +272,18 @@ export function renderMobileTasksWorkspaceAgentPicker(model: ConnectionPresentat
       visible={taskUiReady && workspaceCreateDraft != null && showWorkspaceAgentPicker}
       title={t('tasks.workspaceCreateDrawer.agent', 'Agent')}
       options={workspaceAgentOptions}
-      selected={resolvedWorkspaceAgent}
+      selected={
+        typeof model.workspaceAgentPick === 'object' && model.workspaceAgentPick
+          ? (model.workspaceAgentPick.presetId ?? resolvedWorkspaceAgent)
+          : resolvedWorkspaceAgent
+      }
       onSelect={(agent) => {
+        const option = workspaceAgentOptions.find((entry) => entry.value === agent)
+        if (!option) {
+          return
+        }
         setWorkspaceAgentOverridden(true)
-        setWorkspaceAgent(agent)
+        setWorkspaceAgent(option.pick)
         setShowWorkspaceAgentPicker(false)
       }}
       onClose={() => setShowWorkspaceAgentPicker(false)}

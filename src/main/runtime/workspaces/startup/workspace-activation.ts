@@ -175,6 +175,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
     inputs?: {
       createdWithAgent?: TuiAgent
       startupAgentArgs?: string | null
+      startupPresetId?: string
       startupSessionOptions?: Parameters<typeof buildWorktreeStartupForDraft>[0]['sessionOptions']
       startupLaunchPreferences?: AgentLaunchPreferences
     }
@@ -187,6 +188,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
       draft,
       originalAgent: inputs?.createdWithAgent ?? requestedAgent,
       agentArgs: inputs?.startupAgentArgs,
+      presetId: inputs?.startupPresetId,
       sessionOptions:
         inputs?.startupSessionOptions ??
         this.toAgentSessionOptions(inputs?.startupLaunchPreferences),
@@ -204,6 +206,7 @@ export abstract class OrcaRuntimeWithActivateManagedWorktree extends OrcaRuntime
     launchPreferences?: AgentLaunchPreferences,
     launchInputs?: {
       agentArgs?: string | null
+      presetId?: string
       sessionOptions?: Parameters<typeof buildWorktreeStartupForAgent>[0]['sessionOptions']
       extraAgentArgs?: string
       suppressStartupUpdatePrompt?: boolean

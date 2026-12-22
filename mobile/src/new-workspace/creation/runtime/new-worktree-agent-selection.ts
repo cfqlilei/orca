@@ -1,6 +1,7 @@
 import type { ExecutionHostId } from '../../../../../src/shared/execution-host/execution-host'
 import type { TuiAgent } from '../../../../../src/shared/agent-launch/catalog/tui-agent'
-import { MOBILE_AGENT_CATALOG } from '../../../agents/mobile-agent-catalog'
+import type { AgentLaunchPreset } from '../../../../../src/shared/agent-launch/choices/agent-launch-preset-catalog'
+import { mobileAgentCatalog } from '../../../agents/mobile-agent-catalog'
 import {
   normalizeWorkspaceAgent,
   pickWorkspaceAgent,
@@ -8,6 +9,7 @@ import {
 } from '../workspace-agent-selection'
 
 export type NewWorktreeRuntimeSettings = {
+  agentLaunchPresets?: AgentLaunchPreset[]
   defaultTuiAgent?: TuiAgent | 'blank' | null
   defaultWorktreeHostId?: ExecutionHostId | null
   disabledTuiAgents?: TuiAgent[]
@@ -15,34 +17,23 @@ export type NewWorktreeRuntimeSettings = {
 
 export type NewWorktreeAgentOption = {
   id: TuiAgent | '__blank__'
+  presetId?: string
   label: string
   faviconDomain?: string
 }
 
-const NEW_WORKTREE_AGENT_OPTIONS: NewWorktreeAgentOption[] = MOBILE_AGENT_CATALOG
-
 // useNewWorkspaceAgentSelection names it in the UI language.
 export const NEW_WORKTREE_BLANK_AGENT: NewWorktreeAgentOption = { id: '__blank__', label: '' }
-
-export function newWorktreeAgentOptionFor(id: string | null | undefined): NewWorktreeAgentOption {
-  if (id === 'blank' || id === '__blank__') {
-    return NEW_WORKTREE_BLANK_AGENT
-  }
-  return NEW_WORKTREE_AGENT_OPTIONS.find((agent) => agent.id === id) ?? NEW_WORKTREE_BLANK_AGENT
-}
 
 export function pickPreferredNewWorktreeAgent(
   settings: NewWorktreeRuntimeSettings | null,
   detectedAgentIds: Set<string> | null
 ): NewWorktreeAgentOption {
-  return newWorktreeAgentOptionFor(
-    pickWorkspaceAgent(
-      {
-        defaultTuiAgent: settings?.defaultTuiAgent,
-        disabledTuiAgents: settings?.disabledTuiAgents
-      },
-      detectedAgentIds
-    )
+  const preferred = pickWorkspaceAgent(settings ?? {}, detectedAgentIds)
+  return (
+    mobileAgentCatalog(settings?.agentLaunchPresets).find(
+      (entry) => entry.id === preferred && !entry.presetId
+    ) ?? NEW_WORKTREE_BLANK_AGENT
   )
 }
 
@@ -62,17 +53,25 @@ export function resolveNewWorktreeAgentSelection({
   const agent = normalizeWorkspaceAgent(selectedAgent.id)
   const resolved = resolveWorkspaceAgentSelection({
     selectionActive: visible,
-    settings: {
-      defaultTuiAgent: runtimeSettings?.defaultTuiAgent,
-      disabledTuiAgents: runtimeSettings?.disabledTuiAgents
-    },
+    settings: runtimeSettings ?? {},
     detectedAgentIds,
     agent,
     overridden: agentOverridden
   })
+  if (!visible || resolved.agent === 'blank') {
+    return {
+      selectedAgent: visible ? NEW_WORKTREE_BLANK_AGENT : selectedAgent,
+      agentOverridden: resolved.overridden
+    }
+  }
+  // 只允许显式选择自定义配置，隐藏或失效时不能启动同一 CLI 的其他配置。
+  const current = mobileAgentCatalog(runtimeSettings?.agentLaunchPresets).find(
+    (entry) =>
+      entry.id === resolved.agent &&
+      entry.presetId === (resolved.overridden ? selectedAgent.presetId : undefined)
+  )
   return {
-    selectedAgent:
-      resolved.agent === agent ? selectedAgent : newWorktreeAgentOptionFor(resolved.agent),
+    selectedAgent: current ?? NEW_WORKTREE_BLANK_AGENT,
     agentOverridden: resolved.overridden
   }
 }

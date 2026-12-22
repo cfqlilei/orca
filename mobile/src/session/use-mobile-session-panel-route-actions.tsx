@@ -75,7 +75,7 @@ export function useMobileSessionPanelRouteActions(scope: MobileSessionPresentati
       : sendDiffNotesStatusRow
         ? [sendDiffNotesStatusRow]
         : createTabAgentOptions.map((option) => ({
-            id: `agent:${option.agent}`,
+            id: `agent:${option.presetId ?? option.agent}`,
             label: option.label,
             hint: t('session.usePanelRouteActions.newSessionHint', 'New agent session'),
             icon: Bot,
@@ -87,6 +87,8 @@ export function useMobileSessionPanelRouteActions(scope: MobileSessionPresentati
               }
               void sendDiffNotesToNewAgent(delivery, async () => {
                 await handleCreateTerminal(option.agent, {
+                  presetId: option.presetId,
+                  terminalView: option.terminalView,
                   chatOnly: option.chatOnly,
                   initialPrompt: delivery.prompt,
                   onPromptSent: () => void clearDeliveredDiffComments(delivery.comments)

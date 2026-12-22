@@ -1,5 +1,5 @@
 import type { RepoChoices } from '../workspace-create-params'
-import { settingsRead } from '../../../settings/mobile-settings-read-operations'
+import { workspaceAgentSettings } from './workspace-agent-settings'
 import { createdWorkspaceWarning } from '../../../host-new-worktree-session-route'
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import type { PersistedTrustedOrcaHooks } from '../../../../../src/shared/workspace-setup/orca-yaml-hook-types'
@@ -9,7 +9,6 @@ import * as createCopy from './new-workspace-create-copy'
 import { triggerError, triggerSuccess } from '../../../platform/haptics/haptics'
 import type { WorktreeCreateParent } from '../worktree-create-retry'
 import { createBlankWorkspace } from '../blank-workspace-create'
-import { isMobileTuiAgentEnabled } from '../../../agents/mobile-tui-agents'
 import { createSetupNeedsTrustCheck, resolveCreateSetupApproval } from '../setup-hook-trust'
 import {
   composerSetupHooksCreateSource,
@@ -24,7 +23,7 @@ import {
   type CreateOptions,
   type SheetSetupTrustPrompt
 } from './use-new-workspace-setup-trust'
-import { normalizeWorkspaceAgent } from '../workspace-agent-selection'
+import { isWorkspaceAgentEnabled } from '../workspace-agent-selection'
 import type { SetupDecision as WorkspaceCreateSetupDecision } from '../../../../../src/shared/worktree/create-types'
 import type { AgentLaunchSupport } from '../../../session/agent-launch/agent-launch-request'
 import type { WorkspaceSshGate } from '../workspace-ssh-gate'
@@ -135,22 +134,13 @@ export function useNewWorkspaceCreateSubmit(args: {
         args.setError(createCopy.connectBeforeCreateMessage(selectedRepo.displayName))
         return
       }
-      let latestRuntimeSettings = args.runtimeSettings
-      try {
-        const settingsReply = await settingsRead.request(client)
-        const settings = settingsRead.interpret(settingsReply)
-        if (settings.accepted) {
-          // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Preserve the established response shape at this boundary.
-          latestRuntimeSettings = settings.value as NewWorktreeRuntimeSettings
-          args.setRuntimeSettings(latestRuntimeSettings)
-        }
-      } catch {
-        // The runtime validates the same setting before spawning.
+      const { id, presetId } = args.selectedAgent
+      const settings = await workspaceAgentSettings(client, 'submit').catch(() => null)
+      const latestRuntimeSettings = settings?.value ?? args.runtimeSettings
+      if (settings?.value) {
+        args.setRuntimeSettings(settings.value)
       }
-      if (
-        args.selectedAgent.id !== '__blank__' &&
-        !isMobileTuiAgentEnabled(args.selectedAgent.id, latestRuntimeSettings?.disabledTuiAgents)
-      ) {
+      if (id !== '__blank__' && !isWorkspaceAgentEnabled(id, latestRuntimeSettings, presetId)) {
         args.setSelectedAgent(
           pickPreferredNewWorktreeAgent(latestRuntimeSettings, args.detectedAgentIds)
         )
@@ -220,8 +210,7 @@ export function useNewWorkspaceCreateSubmit(args: {
       if (!(await saveStartupPolicy(client, setupRepo, args.setupWait, args.setError))) {
         return
       }
-      const createdWithAgentId =
-        args.selectedAgent.id !== '__blank__' ? args.selectedAgent.id : undefined
+      const createdWithAgentId = id !== '__blank__' ? id : undefined
       const common = {
         client,
         setupDecision,
@@ -237,7 +226,10 @@ export function useNewWorkspaceCreateSubmit(args: {
             hostId: args.hostId,
             selection,
             targetRepoId: selectedRepo.id,
-            agent: { choice: normalizeWorkspaceAgent(args.selectedAgent.id) ?? 'blank' },
+            agent: {
+              choice: createdWithAgentId ?? 'blank',
+              presetId
+            },
             workspaceName: trimmedName || undefined,
             note: args.note.trim() || undefined,
             nameIsAutoManaged: args.composer.isNameAutoManaged,
@@ -251,6 +243,7 @@ export function useNewWorkspaceCreateSubmit(args: {
             baseName,
             nameWasGenerated: !trimmedName,
             createdWithAgentId,
+            presetId,
             comment: args.note.trim() || undefined
           })
       if ('error' in result) {

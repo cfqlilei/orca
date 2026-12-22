@@ -182,7 +182,7 @@ export function MobileNewTabSheet({
         {showAgentRows
           ? agentOptions.map((option) => (
               <ListRow
-                key={option.agent}
+                key={option.presetId ?? option.agent}
                 title={option.label}
                 leading={<MobileAgentIcon agentId={option.agent} size={AGENT_MARK_SIZE} />}
                 value={

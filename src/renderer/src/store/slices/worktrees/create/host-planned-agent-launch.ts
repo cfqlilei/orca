@@ -59,6 +59,10 @@ export async function createWorktreeOnRuntimeHost(
       }
     }
   }
+  // 配对宿主只公开配置目录，客户端无法还原宿主启动命令。
+  if (creationLaunch?.inputs?.presetId) {
+    throw new Error('宿主无法启动所选智能体配置')
+  }
   if (request.options?.legacyStartup) {
     const startup = request.options.legacyStartup()
     request = {

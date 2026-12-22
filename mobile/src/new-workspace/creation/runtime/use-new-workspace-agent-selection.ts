@@ -7,7 +7,7 @@ import {
   type NewWorktreeAgentOption,
   type NewWorktreeRuntimeSettings
 } from './new-worktree-agent-selection'
-import { MOBILE_AGENT_CATALOG as NEW_WORKTREE_AGENT_OPTIONS } from '../../../agents/mobile-agent-catalog'
+import { mobileAgentCatalog } from '../../../agents/mobile-agent-catalog'
 import type { WorkspaceAgentDetection } from './use-new-workspace-execution-target'
 
 const UNVERIFIED_AGENTS = new Set<string>()
@@ -48,14 +48,14 @@ export function useNewWorkspaceAgentSelection(args: {
   })
   if (
     selectedAgentState.id !== resolution.selectedAgent.id ||
+    selectedAgentState.presetId !== resolution.selectedAgent.presetId ||
     agentOverriddenState !== resolution.agentOverridden
   ) {
     setSelectedAgent(resolution.selectedAgent)
     setAgentOverridden(resolution.agentOverridden)
   }
-  const visibleAgentOptions = NEW_WORKTREE_AGENT_OPTIONS.filter(
-    (agent: NewWorktreeAgentOption) =>
-      agent.id !== '__blank__' &&
+  const visibleAgentOptions = mobileAgentCatalog(args.runtimeSettings?.agentLaunchPresets).filter(
+    (agent) =>
       ids?.has(agent.id) === true &&
       isMobileTuiAgentEnabled(agent.id, args.runtimeSettings?.disabledTuiAgents)
   )
@@ -87,7 +87,9 @@ export function useNewWorkspaceAgentSelection(args: {
     },
     picker: {
       options: [...visibleAgentOptions, blankAgent],
-      selectedId: canCreateWithAgent ? resolution.selectedAgent.id : '',
+      selectedId: canCreateWithAgent
+        ? (resolution.selectedAgent.presetId ?? resolution.selectedAgent.id)
+        : '',
       notice,
       retry: failed ? retry : undefined
     },

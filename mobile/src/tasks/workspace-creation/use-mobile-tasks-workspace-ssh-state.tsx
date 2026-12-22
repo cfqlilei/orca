@@ -1,5 +1,6 @@
 import { translate } from '../../i18n/mobile-i18n'
 import type { WorkspaceSparseActionsModel } from './use-mobile-tasks-workspace-sparse-actions'
+import { requestServerAgentPolicy } from '../../session/agent-launch/mobile-new-tab-settings-operations'
 import { taskRepoClient } from '../repositories/task-repo-host-routing'
 import { getDefaultSetupDecision } from '../../../../src/shared/workspace-setup/hooks/orca-hook-setup-config'
 import { readRepoHooksSetupCommand } from '../../new-workspace/creation/setup-hook-trust'
@@ -24,7 +25,8 @@ import {
 export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsModel) {
   const {
     client,
-    runtimeTaskSettings,
+    workspaceAgentSettings,
+    setWorkspaceAgentPolicy,
     setWorkspaceAgent,
     setWorkspaceAgentOverridden,
     setWorkspaceDetectedAgentIds,
@@ -115,6 +117,7 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
   )
 
   useEffect(() => {
+    setWorkspaceAgentPolicy(null)
     if (!tasksSupported || !workspaceCreateDraft || !client || !workspaceCreateTargetRepo) {
       setWorkspaceDetectedAgentIds(null)
       return
@@ -140,11 +143,12 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
             repoId: workspaceCreateTargetRepo.id
           })
         }
-    void detection.reply
-      .then((reply) => {
+    void Promise.all([detection.reply, requestServerAgentPolicy(repoClient)])
+      .then(([reply, readPolicy]) => {
         if (stale) {
           return
         }
+        setWorkspaceAgentPolicy(readPolicy())
         const detected = detection.operation.interpret(reply)
         setWorkspaceDetectedAgentIds(detected.accepted ? new Set(detected.value) : new Set())
       })
@@ -166,7 +170,7 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
 
   const workspaceAgentSelection = resolveWorkspaceAgentSelection({
     selectionActive: tasksSupported && workspaceCreateDraft !== null,
-    settings: runtimeTaskSettings,
+    settings: workspaceAgentSettings,
     detectedAgentIds: workspaceDetectedAgentIds,
     agent: workspaceAgent,
     overridden: workspaceAgentOverridden
@@ -184,8 +188,8 @@ export function useMobileTasksWorkspaceSshState(model: WorkspaceSparseActionsMod
   }
 
   const resolvedWorkspaceAgent = useMemo(
-    () => workspaceAgent ?? pickWorkspaceAgent(runtimeTaskSettings, workspaceDetectedAgentIds),
-    [runtimeTaskSettings, workspaceAgent, workspaceDetectedAgentIds]
+    () => workspaceAgent ?? pickWorkspaceAgent(workspaceAgentSettings, workspaceDetectedAgentIds),
+    [workspaceAgentSettings, workspaceAgent, workspaceDetectedAgentIds]
   )
   const workspaceAgentDetectionPending =
     workspaceCreateDraft != null &&

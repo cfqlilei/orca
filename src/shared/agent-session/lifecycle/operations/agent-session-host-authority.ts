@@ -139,6 +139,7 @@ export type RuntimeEnsureAgentSessionResult = {
 }
 
 export type RuntimeCreateAgentSessionRequest = {
+  presetId?: string
   clientOperationId: string
   terminalKittyKeyboardProtocol?: boolean
   worktree: string

@@ -1,3 +1,4 @@
+import { AgentLaunchPresets } from './AgentLaunchPresets'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpdateButton'
@@ -101,6 +102,7 @@ export function AgentLaunchSettingsCatalog({
   chatOwnSupported?: boolean
   local?: {
     settings: GlobalSettings
+    updatePresets: React.ComponentProps<typeof AgentLaunchPresets>['updatePresets']
     saveEnvironment: (agent: TuiAgent, value: Record<string, string>) => Promise<void>
     updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
   }
@@ -372,6 +374,14 @@ export function AgentLaunchSettingsCatalog({
           )
         }
       />
+      {local && (
+        <AgentLaunchPresets
+          settings={local.settings}
+          updatePresets={local.updatePresets}
+          installed={installedAgents}
+          rowProps={rowProps}
+        />
+      )}
       <AgentDetectionCatalog
         detectedAgents={installedAgents}
         undetectedAgents={undetectedAgents}

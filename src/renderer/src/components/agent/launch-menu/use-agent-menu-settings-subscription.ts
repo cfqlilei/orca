@@ -5,6 +5,7 @@ import { useAppStateValue } from '@/store/retained-views/app-state-view'
 export function useAgentMenuSettingsSubscription(launchChoicesAreDesktop: boolean): void {
   useAppStateValue(
     useShallow((state) => [
+      state.settings?.agentLaunchPresets,
       state.settings?.defaultTuiAgent,
       state.settings?.disabledTuiAgents,
       state.settings?.agentDefaultSurface,

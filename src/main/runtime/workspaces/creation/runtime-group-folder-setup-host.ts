@@ -77,6 +77,7 @@ export abstract class OrcaRuntimeWithGroupFolderSetup extends OrcaRuntimeWithGet
             requestedAgent,
             originalAgent: inputs?.createdWithAgent ?? requestedAgent,
             agentArgs: inputs?.startupAgentArgs,
+            presetId: inputs?.startupPresetId,
             sessionOptions:
               inputs?.startupSessionOptions ??
               this.toAgentSessionOptions(inputs?.startupLaunchPreferences),
