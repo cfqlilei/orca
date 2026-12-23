@@ -13,6 +13,7 @@ import { gitExecFileAsync } from '../../command-runner/git-exec-file'
 import { invalidateGitReadCaches } from '../git-read-cache-invalidation'
 import { waitForIndexLockRelease } from '../status/status-index-lock-wait'
 import { bulkPathspecCommands, gitReportedPath, literalPathspec } from '../git-pathspec'
+import type { BulkDiscardResult } from '../../../../shared/source-control/listing/source-control-discard-all-sequence'
 import { encodeGitPathspecs } from '../../../../shared/git/paths/git-pathspec-stdin'
 import { redoWriteForDriveCheckoutSuspects } from '../drive-checkout/drive-checkout-suspect-writes'
 import {
@@ -20,6 +21,7 @@ import {
   listTrackedIndexEntries,
   removeIntentToAddEntries
 } from './intent-to-add-discard'
+import { findNestedWorktreeRefusals } from './nested-worktree-discard-guard'
 import { guardTrackedRestore } from './tracked-restore-guard'
 
 const DISCARD_WRITE = ['restore', '--worktree'] as const
@@ -60,6 +62,10 @@ export async function discardChanges(
       return
     }
 
+    const [refusal] = await findNestedWorktreeRefusals(worktreePath, [filePath], options)
+    if (refusal) {
+      throw new Error(refusal.reason)
+    }
     await removeSafeUntrackedDiscardTarget(worktreePath, filePath, async (targetPath) => {
       if (intentToAdd) {
         const removedPaths = await removeIntentToAddEntries(
@@ -91,14 +97,15 @@ async function cleanUntrackedPaths(
   }
 }
 
+/** Discard every path except folders holding a worktree of this repository, which are reported as refused. */
 export async function bulkDiscardChanges(
   worktreePath: string,
   filePaths: string[],
   options: GitRuntimeOptions = {}
-): Promise<void> {
+): Promise<BulkDiscardResult> {
   invalidateGitReadCaches()
   if (filePaths.length === 0) {
-    return
+    return { refused: [] }
   }
 
   await waitForIndexLockRelease(worktreePath, options)
@@ -106,7 +113,7 @@ export async function bulkDiscardChanges(
     assertPathsWithinWorktree(worktreePath, filePaths)
 
     const trackedEntries = await listTrackedIndexEntries(worktreePath, filePaths, options)
-    const { trackedPaths, untrackedPaths } = partitionTrackedPathSpecs(
+    const { trackedPaths, untrackedPaths: requestedUntracked } = partitionTrackedPathSpecs(
       filePaths,
       trackedEntries.paths,
       (filePath) => gitReportedPath(filePath, worktreePath, options)
@@ -119,7 +126,14 @@ export async function bulkDiscardChanges(
         ? await listIntentToAddPaths(worktreePath, intentToAddCandidates, options)
         : new Set<string>()
     const restorePaths = trackedPaths.filter((filePath) => !intentToAddPaths.has(filePath))
-    const intentToAddList = [...intentToAddPaths]
+    const refused = await findNestedWorktreeRefusals(
+      worktreePath,
+      [...requestedUntracked, ...intentToAddPaths],
+      options
+    )
+    const refusedPaths = new Set(refused.map(({ path: refusedPath }) => refusedPath))
+    const untrackedPaths = requestedUntracked.filter((filePath) => !refusedPaths.has(filePath))
+    const intentToAddList = [...intentToAddPaths].filter((filePath) => !refusedPaths.has(filePath))
     const intentToAddGitPaths = new Set(
       intentToAddList.map((filePath) => gitReportedPath(filePath, worktreePath, options))
     )
@@ -164,6 +178,7 @@ export async function bulkDiscardChanges(
         await redoWriteForDriveCheckoutSuspects(worktreePath, restorePaths, DISCARD_WRITE, options)
       }
     )
+    return { refused }
   } finally {
     invalidateGitReadCaches()
   }
