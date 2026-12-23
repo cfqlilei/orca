@@ -219,11 +219,9 @@ export function useAgentMenuObservation(
     includeChatOnlyInstalled: options?.includeChatOnlyInstalled,
     hostPlatform: facts.hostPlatform
   }).map((row) => ({ ...row, executionHostId }))
-  const rows = withAgentLaunchPresets(
-    baseRows,
-    detectedIds,
-    options?.terminalOffered ? settings?.agentLaunchPresets : undefined
-  )
+  const rows = options?.terminalOffered
+    ? withAgentLaunchPresets(baseRows, detectedIds, settings?.agentLaunchPresets)
+    : baseRows
   const { acquisitionKey, contextKey } = agentMenuContextKeys(workspace, launchCwd, facts)
   const model: NewTabAgentMenuModel = loading
     ? {
@@ -236,6 +234,7 @@ export function useAgentMenuObservation(
         detection,
         defaultTuiAgent: settings?.defaultTuiAgent,
         terminalPending,
+        terminalOffered: options?.terminalOffered,
         pickerContext: {
           workspace,
           launchCwd,
