@@ -26,6 +26,7 @@ export async function agentSessionCreateCapabilities(environmentId: string) {
 export function agentSessionCreateRequest(args: {
   worktreeId: string
   agent: TuiAgent
+  presetId?: string
   agentArgs?: string | null
   sessionOptions?: Readonly<Record<string, SessionOptionValue>>
   extraAgentArgs?: string
@@ -36,6 +37,7 @@ export function agentSessionCreateRequest(args: {
   return {
     worktree: toRuntimeWorktreeSelector(args.worktreeId),
     agent: args.agent,
+    ...(args.presetId ? { presetId: args.presetId } : {}),
     ...(args.agentArgs !== undefined ? { agentArgs: args.agentArgs } : {}),
     ...(args.sessionOptions !== undefined
       ? {

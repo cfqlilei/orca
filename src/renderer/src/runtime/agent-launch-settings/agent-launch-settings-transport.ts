@@ -160,6 +160,7 @@ export function hostAgentLaunchSettingsSource(
     // Another build's host can report an agent this one doesn't know as its default.
     defaultTuiAgent: normalizeDefaultTuiAgent(snapshot.defaultTuiAgent),
     disabledTuiAgents: snapshot.disabledTuiAgents,
+    agentLaunchPresets: snapshot.agentLaunchPresets,
     agentCmdOverrides: snapshot.agentCmdOverrides,
     ...migrateAgentPermissionChoice(
       {

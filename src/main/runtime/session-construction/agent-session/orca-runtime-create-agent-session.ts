@@ -68,6 +68,7 @@ export abstract class OrcaRuntimeWithCreateAgentSession extends OrcaRuntimeWithG
           request.prompt ?? null,
           request.promptDelivery ?? null,
           request.agentArgs ?? null,
+          ...(request.presetId ? [request.presetId] : []),
           request.agentArgs === undefined ? 'host-default' : 'client-override',
           request.launchPreferences?.model ?? null,
           request.launchPreferences?.effort ?? null,
@@ -139,6 +140,7 @@ export abstract class OrcaRuntimeWithCreateAgentSession extends OrcaRuntimeWithG
             request.prompt ?? null,
             request.promptDelivery ?? null,
             request.agentArgs ?? null,
+            ...(request.presetId ? [request.presetId] : []),
             request.agentArgs === undefined ? 'host-default' : 'client-override',
             request.launchPreferences?.model ?? null,
             request.launchPreferences?.effort ?? null,
@@ -193,6 +195,7 @@ export abstract class OrcaRuntimeWithCreateAgentSession extends OrcaRuntimeWithG
           // TEMPORARY: see `startupPromptCarry`.
           startupPromptCarry: 'force-line',
           ...(request.agentArgs !== undefined ? { agentArgs: request.agentArgs } : {}),
+          ...(request.presetId ? { presetId: request.presetId } : {}),
           ...(request.sessionOptions !== undefined
             ? { sessionOptions: request.sessionOptions }
             : {}),

@@ -139,7 +139,7 @@ export function ProjectedAgentMenuItems({
       ) : (
         listAgentMenuRows(rows).map((row, index, listedRows) => {
           const { agent } = row
-          const label = getCatalogEntry(agent)?.label ?? agent
+          const label = row.presetName ?? getCatalogEntry(agent)?.label ?? agent
           // Chat rows come first; the rows that open a terminal start their own group.
           const startsCliGroup =
             row.kind === 'cli' && index > 0 && listedRows[index - 1]?.kind !== 'cli'
@@ -154,7 +154,8 @@ export function ProjectedAgentMenuItems({
               </DropdownMenuItem>
             )
           }
-          const shortcutLabel = agentMenuRowReady(row) ? shortcutLabels?.get(agent) : undefined
+          const shortcutLabel =
+            !row.presetId && agentMenuRowReady(row) ? shortcutLabels?.get(agent) : undefined
           const pendingReason = terminalPendingReason(model.terminalPending, row, t)
           const rowContent = (
             <>
@@ -170,7 +171,7 @@ export function ProjectedAgentMenuItems({
               {shortcutLabel ? <DropdownMenuShortcut>{shortcutLabel}</DropdownMenuShortcut> : null}
             </>
           )
-          const other = otherSurfaceRow(row, detectedIds)
+          const other = row.presetId ? null : otherSurfaceRow(row, detectedIds)
           return (
             <React.Fragment key={rowId(row)}>
               {startsCliGroup ? <DropdownMenuSeparator /> : null}

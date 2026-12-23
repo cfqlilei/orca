@@ -31,7 +31,10 @@ vi.mock('@/lib/agent-session/launch/new-tab/launch-agent-in-new-tab', () => ({
 
 import { launchAgentSessionContinuation } from './launch-agent-session-continuation'
 
-async function launchClaudeHandoff(route: AgentLaunchRoute): Promise<LaunchAgentInNewTabArgs> {
+async function launchClaudeHandoff(
+  route: AgentLaunchRoute,
+  presetId?: string
+): Promise<LaunchAgentInNewTabArgs> {
   launchAgentInNewTabWithOutcome.mockReturnValue({
     surface: { kind: 'local-chat', tabId: 'tab-1' },
     pasteDraftAfterLaunch: false
@@ -39,6 +42,7 @@ async function launchClaudeHandoff(route: AgentLaunchRoute): Promise<LaunchAgent
   await expect(
     launchAgentSessionContinuation({
       agent: 'claude',
+      ...(presetId ? { presetId } : {}),
       prompt: 'Continue the previous session.',
       worktreeId: 'wt-1',
       launchChoice: { agent: 'claude', route },
@@ -67,6 +71,14 @@ describe('launchAgentSessionContinuation prompt delivery', () => {
 
     expect(args.agentSessionLaunchPlan?.route).toBe('terminal-tui')
     expect(args.agentSessionLaunchPlan?.promptDelivery).toBe('draft')
+    expect(args.promptDelivery).toBe('draft')
+  })
+
+  it('终端交接保留所选启动配置标识，新会话仍按草稿交付', async () => {
+    const args = await launchClaudeHandoff('terminal-tui', 'custom-glm')
+
+    expect(args.presetId).toBe('custom-glm')
+    expect(args.agentSessionLaunchPlan?.route).toBe('terminal-tui')
     expect(args.promptDelivery).toBe('draft')
   })
 })

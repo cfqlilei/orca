@@ -5,7 +5,10 @@ import {
   type WorktreeCreateParent,
   type WorktreeCreateResult
 } from './worktree-create-retry'
-import type { WorktreeCreateAgentLaunch } from '../../session/agent-launch/agent-launch-request'
+import {
+  workspaceAgentLaunch,
+  type WorktreeCreateAgentLaunch
+} from '../../session/agent-launch/agent-launch-request'
 import type { WorktreeCreateIdempotencyProbe } from './worktree-create-idempotency-policy'
 import {
   type RepoChoices,
@@ -19,6 +22,7 @@ export async function createBlankWorkspace(args: {
   repoId: string
   baseName: string
   createdWithAgentId: TuiAgent | undefined
+  presetId?: string
   comment: string | undefined
   setupDecision: WorkspaceCreateSetupDecision
   approvedSetupHash?: string
@@ -29,9 +33,11 @@ export async function createBlankWorkspace(args: {
   repoChoices?: RepoChoices
   parent?: WorktreeCreateParent
 }): Promise<WorktreeCreateResult> {
-  const agentLaunch: WorktreeCreateAgentLaunch | undefined = args.createdWithAgentId
-    ? { agent: args.createdWithAgentId, supported: args.agentLaunchSupported }
-    : undefined
+  const agentLaunch = workspaceAgentLaunch(
+    args.createdWithAgentId,
+    args.agentLaunchSupported,
+    args.presetId
+  )
   return createWorktreeWithNameRetry({
     client: args.client,
     baseName: args.baseName,

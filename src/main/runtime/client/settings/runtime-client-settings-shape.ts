@@ -41,6 +41,7 @@ export type RuntimeClientSettings = Pick<
   | 'newWorkspaceSetupOnly'
   | 'disabledTuiAgents'
   | 'agentCmdOverrides'
+  | 'agentLaunchPresets'
   | 'agentDefaultArgs'
   | 'agentDefaultEnv'
   | 'agentStatusHooksEnabled'

@@ -191,6 +191,8 @@ class GrabChordSession {
     }
     const keybindings = getKeybindings?.()
     if (keybindingMatchesAction('browser.grabElement', input, process.platform, keybindings)) {
+      // GRAB-DEBUG 临时插桩：guest 页内按下的抓取和弦被转发，验证后删除
+      console.log('[GRAB-DEBUG] guest chord forwarded', JSON.stringify(input), 'at', Date.now())
       renderer.send('browser:grabModeToggle', browserTabId, 'copy')
     } else if (
       GUEST_WORKTREE_NAVIGATION_ACTIONS.some((actionId) =>

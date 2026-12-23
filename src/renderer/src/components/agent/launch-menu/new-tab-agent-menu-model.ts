@@ -78,6 +78,9 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       ...(a.detection.detectedIds ?? []),
       ...a.rows.flatMap((row) => [
         row.agent,
+        row.presetId,
+        row.presetName,
+        row.presetOrder,
         row.kind,
         row.executionHostId,
         'reason' in row ? row.reason : undefined,
@@ -111,6 +114,9 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       ...(b.detection.detectedIds ?? []),
       ...b.rows.flatMap((row) => [
         row.agent,
+        row.presetId,
+        row.presetName,
+        row.presetOrder,
         row.kind,
         row.executionHostId,
         'reason' in row ? row.reason : undefined,

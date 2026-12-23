@@ -7,7 +7,11 @@ import { agentPickerArgumentsKnown } from './agent-launch-picker-authority'
 
 import { agentPickerOptions } from './agent-launch-picker-catalog'
 import { projectAgentLaunchInputViews } from '../choices/agent-launch-profile'
-import type { AgentChoicePatch, AgentDedicatedChoices } from '../choices/agent-launch-choices'
+import type {
+  AgentLaunchInputViews,
+  AgentChoicePatch,
+  AgentDedicatedChoices
+} from '../choices/agent-launch-choices'
 import {
   reconcileAgentChoiceArgs,
   reconcileAgentChoiceArgsDetailed
@@ -47,6 +51,7 @@ export type AgentPickerKeptDefaultPermission =
       badgeLabel: string
     }
 export type AgentPickerEntry = {
+  presetId?: string
   textGeneration?: TextActionPickerCatalog
   agent: TuiAgent
   label: string
@@ -78,6 +83,7 @@ export type AgentPickerEntry = {
   }
 }
 export type AgentPickerDraft = {
+  presetId?: string
   agent: TuiAgent
   surface: AgentPickerSurface
   choices: AgentDedicatedChoices
@@ -102,7 +108,13 @@ export function agentPickerDraft(
   entry: AgentPickerEntry,
   surface = entry.defaultSurface
 ): AgentPickerDraft {
-  return { agent: entry.agent, surface, choices: {}, arguments: undefined }
+  return {
+    agent: entry.agent,
+    ...(entry.presetId ? { presetId: entry.presetId } : {}),
+    surface,
+    choices: {},
+    arguments: undefined
+  }
 }
 
 export function editAgentPickerDraft(
@@ -144,7 +156,13 @@ export function editAgentPickerArguments(draft: AgentPickerDraft, text: string):
   return { ...draft, arguments: text || null }
 }
 
-export function agentPickerLaunchInputs(draft: AgentPickerDraft, entry?: AgentPickerEntry) {
+export function agentPickerLaunchInputs(
+  draft: AgentPickerDraft,
+  entry?: AgentPickerEntry
+): AgentLaunchInputViews {
+  if (draft.presetId) {
+    return { presetId: draft.presetId }
+  }
   const authorized = !entry || agentPickerArgumentsKnown(entry, draft)
   const current = entry ? agentPickerPanelArguments(entry, draft) : undefined
   const choices = { ...draft.choices, options: { ...draft.choices.options } }
@@ -234,11 +252,44 @@ export function agentPickerEntriesFromRows(
   label: (agent: TuiAgent) => string,
   defaultAgent: TuiAgent | 'blank' | null | undefined
 ): AgentPickerEntry[] {
+  // 配置按独立标识分组，避免相同 CLI 的多份配置合并。
+  if (rows.some((row) => row.presetOrder !== undefined)) {
+    const groups = new Map<string, NewTabAgentMenuRow[]>()
+    for (const row of rows) {
+      const key = row.presetId ?? row.agent
+      const own = groups.get(key) ?? []
+      own.push(row)
+      groups.set(key, own)
+    }
+    return [...groups.values()].map((own): AgentPickerEntry => {
+      const first = own[0]
+      if (first.presetId) {
+        return {
+          agent: first.agent,
+          presetId: first.presetId,
+          label: first.presetName ?? label(first.agent),
+          rows: own,
+          surfaces: ['terminal'],
+          defaultSurface: 'terminal',
+          terminal: {},
+          structured: {},
+          catalog: { origin: 'unknown' },
+          catalogRead: 'unsupported'
+        }
+      }
+      return buildEntry(first.agent, own)
+    })
+  }
   // Why: rows are grouped by surface, so first appearance would rank every chat agent above every CLI one.
   const entries = orderAgentLaunchPickerAgents(defaultAgent, [
     ...new Set(rows.map((row) => row.agent))
-  ]).map((agent): AgentPickerEntry => {
-    const own = rows.filter((row) => row.agent === agent)
+  ]).map((agent) =>
+    buildEntry(
+      agent,
+      rows.filter((row) => row.agent === agent)
+    )
+  )
+  function buildEntry(agent: TuiAgent, own: NewTabAgentMenuRow[]): AgentPickerEntry {
     const chatDefault = own.some((row) => row.kind === 'chat')
     const chat = own.some(agentMenuRowSupportsChat)
     return {
@@ -253,7 +304,7 @@ export function agentPickerEntriesFromRows(
       ...seed(agent),
       catalog: { origin: 'unknown' }
     }
-  })
+  }
   // Agents ready on this host lead, so the many it lacks never bury the few it has.
   const ready = entries.map((entry) => entry.rows.some(agentMenuRowReady))
   return [

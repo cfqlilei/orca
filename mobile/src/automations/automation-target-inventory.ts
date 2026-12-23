@@ -205,7 +205,7 @@ export async function loadAutomationAgents(
     const detected = refresh
       ? preflightRefreshAgentsRead.interpret(detectedReply)
       : preflightDetectAgentsRead.interpret(detectedReply)
-    return buildMobileNewTabAgentOptions(settings, detected)
+    return buildMobileNewTabAgentOptions(settings, detected).filter((option) => !option.presetId)
   } finally {
     if (pending.get(key) === token) {
       pending.delete(key)

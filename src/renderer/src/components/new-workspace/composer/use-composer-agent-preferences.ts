@@ -1,3 +1,7 @@
+import {
+  pickQuickWorkspaceAgent,
+  resolveQuickWorkspaceAgentSelection
+} from '../../../../../shared/agent-launch/catalog/quick-workspace-agent-selection'
 import { useCallback } from 'react'
 import { toast } from 'sonner'
 import { translate } from '@/i18n/i18n'
@@ -59,5 +63,55 @@ export function useComposerAgentPreferences(
     defaultTuiAgent: preferences?.defaultTuiAgent,
     disabledTuiAgents: preferences?.disabledTuiAgents,
     onSetDefaultAgent
+  }
+}
+
+/** 隐藏基础项只影响自动选择，显式选择的同类副本仍可启动。 */
+export function resolveComposerAgentSelection(
+  observation: Observation,
+  agentPreferences: ReturnType<typeof useComposerAgentPreferences>,
+  quickAgentOverride: TuiAgent | null | undefined,
+  detectedAgentIds: Set<TuiAgent> | null,
+  offeredAgentIds: ReadonlySet<TuiAgent> | null | undefined,
+  choicePending: (agent: TuiAgent) => boolean
+) {
+  // 探测未完成时沿用原有候选目录。
+  const hiddenBuiltins =
+    observation.model.state === 'settled'
+      ? observation.model.pickerContext?.settings?.agentLaunchPresets
+          ?.filter((item) => item.id === item.agent && item.hidden)
+          .map((item) => item.agent)
+      : undefined
+  const preferredQuickAgent = pickQuickWorkspaceAgent(
+    agentPreferences.defaultTuiAgent,
+    detectedAgentIds,
+    [...(agentPreferences.disabledTuiAgents ?? []), ...(hiddenBuiltins ?? [])],
+    offeredAgentIds,
+    choicePending
+  )
+  // 仅安装聊天程序的智能体仍允许显式选择。
+  const { quickAgent, quickAgentOverride: override } = resolveQuickWorkspaceAgentSelection({
+    quickAgentOverride,
+    preferredQuickAgent,
+    detectedAgentIds,
+    offeredAgentIds,
+    selectedChoiceUnresolved: Boolean(quickAgentOverride && choicePending(quickAgentOverride)),
+    disabledTuiAgents: observation.preferences.disabledTuiAgents
+  })
+
+  return {
+    quickAgent,
+    override,
+    available: (selectedId?: string, activeId?: string) => {
+      // 配置隐藏、删除或切换宿主后，拒绝按基础 CLI 提交原选择。
+      if (selectedId) {
+        return (
+          selectedId === activeId &&
+          observation.model.state === 'settled' &&
+          observation.model.rows.some((row) => row.presetId === selectedId)
+        )
+      }
+      return !quickAgent || !hiddenBuiltins?.includes(quickAgent)
+    }
   }
 }

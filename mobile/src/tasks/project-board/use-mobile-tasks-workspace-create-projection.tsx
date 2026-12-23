@@ -2,9 +2,10 @@ import type { ProjectMetadataLoadingModel } from './use-mobile-tasks-project-met
 import { useMobileTranslation } from '../../i18n/use-mobile-translation'
 import type { BaseRefSearchResult } from '../../../../src/shared/repository/repo-types'
 import { MobileAgentIcon } from '../../components/icons/MobileAgentIcon'
+import { mobileAgentCatalog } from '../../agents/mobile-agent-catalog'
 import type { PickerOption } from '../../components/sheets/PickerModal'
 import {
-  type WorkspaceAgentChoice,
+  type WorkspaceAgentPick,
   workspaceAgentLabel
 } from '../../new-workspace/creation/workspace-agent-selection'
 import { deriveWorkspaceSshGate } from '../../new-workspace/creation/workspace-ssh-gate'
@@ -25,6 +26,7 @@ export function useMobileTasksWorkspaceCreateProjection(model: ProjectMetadataLo
   const {
     repos,
     runtimeTaskSettings,
+    workspaceAgentPolicy,
     setError,
     setOrcaYamlTrustPrompt,
     setShowWorkspaceAdvanced,
@@ -140,28 +142,39 @@ export function useMobileTasksWorkspaceCreateProjection(model: ProjectMetadataLo
     !workspaceSparseDraftError &&
     workspaceSparseDraftParsed !== null
 
-  const workspaceAgentOptions = useMemo<PickerOption<WorkspaceAgentChoice>[]>(() => {
+  const workspaceAgentSettings = workspaceAgentPolicy ?? runtimeTaskSettings
+  const workspaceAgentOptions = useMemo<(PickerOption & { pick: WorkspaceAgentPick })[]>(() => {
     const kept = workspaceAgent && workspaceAgent !== 'blank' ? workspaceAgent : null
     const agents = listedAgentIds({
       detected: workspaceDetectedAgentIds,
-      disabled: runtimeTaskSettings.disabledTuiAgents,
+      disabled: workspaceAgentSettings.disabledTuiAgents,
       kept
     })
     return [
-      ...agents.map((agent) => ({
-        value: agent,
-        label: workspaceAgentLabel(t, agent),
-        subtitle: agent,
-        renderIcon: () => <MobileAgentIcon agentId={workspaceAgentIconId(agent)} size={18} />
-      })),
+      ...mobileAgentCatalog(workspaceAgentSettings.agentLaunchPresets)
+        .filter((entry) => agents.includes(entry.id))
+        .map((entry) => ({
+          value: entry.presetId ?? entry.id,
+          pick: entry.presetId ? entry : entry.id,
+          label: entry.label,
+          subtitle: entry.id,
+          renderIcon: () => <MobileAgentIcon agentId={workspaceAgentIconId(entry.id)} size={18} />
+        })),
       {
         value: 'blank' as const,
+        pick: 'blank' as const,
         label: workspaceAgentLabel(t, 'blank'),
         subtitle: t('tasks.workspaceCreateProjection.openShell', 'Open a shell'),
         renderIcon: () => <MobileAgentIcon agentId="__blank__" size={18} />
       }
     ]
-  }, [runtimeTaskSettings.disabledTuiAgents, t, workspaceAgent, workspaceDetectedAgentIds])
+  }, [
+    workspaceAgentSettings.agentLaunchPresets,
+    workspaceAgentSettings.disabledTuiAgents,
+    t,
+    workspaceAgent,
+    workspaceDetectedAgentIds
+  ])
   const openWorkspaceCreate = useCallback((item: ActionableTaskItem, repoIdOverride?: string) => {
     const suggestedName = taskWorkspaceSuggestedName(item)
     setWorkspaceCreateDraft({ item, ...(repoIdOverride ? { repoIdOverride } : {}) })
@@ -256,6 +269,7 @@ export function useMobileTasksWorkspaceCreateProjection(model: ProjectMetadataLo
     workspaceSparseDraftError,
     canSaveWorkspaceSparseDraft,
     workspaceAgentOptions,
+    workspaceAgentSettings,
     openWorkspaceCreate,
     handleWorkspaceNameDraftChange,
     selectWorkspaceBaseBranch,

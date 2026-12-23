@@ -100,6 +100,7 @@ export function normalizeAgentLaunchChoices(value: unknown): AgentLaunchChoices 
 
 export type AgentLaunchInputViews = {
   agentArgs?: string | null
+  presetId?: string
   sessionOptions?: Readonly<Record<string, string>>
   chatSessionOptions?: Readonly<Record<string, string>>
 }

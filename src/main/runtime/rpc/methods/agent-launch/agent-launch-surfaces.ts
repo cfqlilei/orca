@@ -163,6 +163,7 @@ export function agentLaunchSurfaceFactory(
       startupPrompt,
       startupDraft,
       agentArgs,
+      presetId,
       cwd,
       launchSource,
       paneKey,
@@ -206,6 +207,7 @@ export function agentLaunchSurfaceFactory(
             }
           : {}),
         ...(agentArgs !== undefined ? { agentArgs } : {}),
+        ...(presetId ? { presetId } : {}),
         ...(cwd ? { cwd } : {}),
         // The model the user picked outranks configured args here too, as it does on a chat.
         ...(launchPreferences ? { launchPreferences } : {}),

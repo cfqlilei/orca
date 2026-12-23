@@ -46,6 +46,7 @@ export async function createGroupWorkspace(args: {
   /** Empty: the host names it "<group> workspace", as the desktop does. */
   name: string
   agent: TuiAgent | null
+  presetId?: string
 }): Promise<GroupWorkspaceCreateResult> {
   const create = { projectGroupId: args.projectGroupId, ...(args.name ? { name: args.name } : {}) }
   try {
@@ -53,7 +54,11 @@ export async function createGroupWorkspace(args: {
       const reply = agentLaunchRun.interpret(
         await agentLaunchRun.request(
           args.client,
-          { agent: args.agent, target: { kind: 'create-folder-workspace', create } },
+          {
+            agent: args.agent,
+            ...(args.presetId ? { presetId: args.presetId } : {}),
+            target: { kind: 'create-folder-workspace', create }
+          },
           { timeoutMs: WORKTREE_CREATE_TIMEOUT_MS }
         )
       )

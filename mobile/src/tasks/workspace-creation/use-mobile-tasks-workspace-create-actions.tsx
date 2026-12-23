@@ -7,16 +7,20 @@ import {
 } from '../../host-new-worktree-session-route'
 import { workspaceRouteHref } from '../../navigation/workspace-execution-host'
 import { taskRepoClient, taskRepoServer } from '../repositories/task-repo-host-routing'
+import { requestServerAgentPolicy } from '../../session/agent-launch/mobile-new-tab-settings-operations'
 import { settingsRead } from '../../settings/mobile-settings-read-operations'
 import type { WorkspaceSshStateModel } from './use-mobile-tasks-workspace-ssh-state'
 import { connectionHostStatus } from '../../query/host-status-query'
-import { readAgentLaunchSupport } from '../../session/agent-launch/agent-launch-request'
+import {
+  readAgentLaunchSupport,
+  workspaceAgentLaunch
+} from '../../session/agent-launch/agent-launch-request'
 import { seedMobileCreatedChatDraft } from '../../session/native-chat/composer/drafts/mobile-created-chat-draft'
 import { uncertainCreateMessage } from '../../new-workspace/creation/runtime/new-workspace-create-copy'
 import { readNewWorktreeRuntimeCapabilities } from '../../new-workspace/creation/worktree-create-capability'
 import { createWorktreeWithNameRetry } from '../../new-workspace/creation/worktree-create-retry'
 import {
-  type WorkspaceAgentChoice,
+  type WorkspaceAgentPick,
   isWorkspaceAgentEnabled,
   pickWorkspaceAgent
 } from '../../new-workspace/creation/workspace-agent-selection'
@@ -70,7 +74,7 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
       item: ActionableTaskItem,
       repoIdOverride?: string,
       setupOverride?: Exclude<SetupDecision, 'inherit'>,
-      agentOverride?: WorkspaceAgentChoice,
+      agentOverride?: WorkspaceAgentPick,
       workspaceNameOverride?: string,
       noteOverride?: string,
       baseBranchOverride?: string,
@@ -108,21 +112,16 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
         } catch {
           // Detection refresh is best-effort; the runtime validates again before spawning.
         }
-        const selectedAgent =
-          agentOverride &&
-          (agentOverride === 'blank' ||
-            isWorkspaceAgentEnabled(agentOverride, latestRuntimeTaskSettings.disabledTuiAgents))
-            ? agentOverride
-            : pickWorkspaceAgent(latestRuntimeTaskSettings, workspaceDetectedAgentIds)
-        if (
-          agentOverride &&
-          agentOverride !== 'blank' &&
-          !isWorkspaceAgentEnabled(agentOverride, latestRuntimeTaskSettings.disabledTuiAgents)
-        ) {
-          setWorkspaceAgent(selectedAgent)
+        const targetClient = taskRepoClient(client, targetRepo)
+        const policy = (await requestServerAgentPolicy(targetClient))() ?? latestRuntimeTaskSettings
+        const presetId = typeof agentOverride === 'object' ? agentOverride.presetId : undefined
+        const choice = typeof agentOverride === 'object' ? agentOverride.id : agentOverride
+        if (choice && choice !== 'blank' && !isWorkspaceAgentEnabled(choice, policy, presetId)) {
+          setWorkspaceAgent(pickWorkspaceAgent(policy, workspaceDetectedAgentIds))
           setWorkspaceAgentOverridden(false)
           throw new Error('Selected agent is disabled. Choose an enabled agent before creating.')
         }
+        const selectedAgent = choice ?? pickWorkspaceAgent(policy, workspaceDetectedAgentIds)
         const setupResolution = await resolveCreateSetupDecision(targetRepo, setupOverride)
         const comment = noteOverride?.trim()
         if (setupResolution.kind === 'prompt') {
@@ -213,7 +212,6 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
           }
           approvedSetup = resolved.approved
         }
-        const targetClient = taskRepoClient(client, targetRepo)
         const targetServer = taskRepoServer(targetRepo)
         const serverCapabilities = targetServer
           ? readNewWorktreeRuntimeCapabilities(targetClient)
@@ -231,14 +229,12 @@ export function useMobileTasksWorkspaceCreateActions(model: WorkspaceSshStateMod
             )
           : false
         const draftUrl = item.source.url?.trim() ?? ''
-        const agentLaunch =
-          selectedAgent !== 'blank'
-            ? {
-                agent: selectedAgent,
-                supported: agentLaunchSupported,
-                ...(draftUrl ? { prompt: { text: draftUrl, delivery: 'draft' as const } } : {})
-              }
-            : undefined
+        const agentLaunch = workspaceAgentLaunch(
+          selectedAgent,
+          agentLaunchSupported,
+          presetId,
+          draftUrl
+        )
         const created = await createWorktreeWithNameRetry({
           client: targetClient,
           baseName: String(params.name),

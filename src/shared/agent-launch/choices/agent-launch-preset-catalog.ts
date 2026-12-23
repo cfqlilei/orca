@@ -1,0 +1,73 @@
+import type { NewTabAgentMenuRow } from '../picker/agent-launch-picker-rows'
+import type { TuiAgent } from '../catalog/tui-agent'
+import { TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
+import { listedAgentIds } from '../picker/agent-launch-picker-listing'
+import type { AgentLaunchChoices } from './agent-launch-choices'
+
+/** 宿主和客户端共用默认参数与启动配置的数据契约。 */
+export type AgentLaunchDefaults = {
+  agentDefaultArgs?: Partial<Record<TuiAgent, string>>
+  agentLaunchChoices?: AgentLaunchChoices
+  agentLaunchPresets?: AgentLaunchPreset[]
+}
+
+const builtinAgents = listedAgentIds({ detected: Object.keys(TUI_AGENT_CONFIG) })
+
+/** 内置项使用智能体标识，自定义项用独立标识保存启动快照。 */
+export type AgentLaunchPreset = {
+  id: string
+  agent: TuiAgent
+  name?: string
+  hidden?: boolean
+  command?: string
+  args?: string
+}
+
+/** 先补齐新增内置项再过滤，避免隐藏项被重新追加。 */
+export function listAgentLaunchPresets(
+  presets: readonly AgentLaunchPreset[] = [],
+  includeHidden = false
+): AgentLaunchPreset[] {
+  const ids = new Set(presets.map(({ id }) => id))
+  const rows = [...presets]
+  for (const agent of builtinAgents) {
+    if (!ids.has(agent)) {
+      rows.push({ id: agent, agent })
+    }
+  }
+  return includeHidden ? rows : rows.filter((row) => !row.hidden)
+}
+
+/** 配对客户端只接收目录，实际启动命令保留在宿主。 */
+export function agentLaunchPresetDirectory(presets?: readonly AgentLaunchPreset[]) {
+  return presets?.map(({ id, agent, name, hidden }) => ({ id, agent, name, hidden }))
+}
+
+/** 可见内置项保留原启动方式，独立配置只启动检测通过的终端。 */
+export function withAgentLaunchPresets(
+  baseRows: NewTabAgentMenuRow[],
+  detectedIds: readonly TuiAgent[] | null,
+  presets: AgentLaunchDefaults['agentLaunchPresets']
+) {
+  return presets?.length
+    ? listAgentLaunchPresets(presets).flatMap<NewTabAgentMenuRow>((item, presetOrder) => {
+        const own = baseRows.filter((row) => row.agent === item.agent)
+        if (item.id === item.agent) {
+          return own.map((row) => ({ ...row, presetOrder }))
+        }
+        if (!detectedIds?.includes(item.agent) || !own.length) {
+          return []
+        }
+        return [
+          {
+            kind: 'cli' as const,
+            agent: item.agent,
+            presetId: item.id,
+            presetName: item.name,
+            presetOrder,
+            executionHostId: own[0].executionHostId
+          }
+        ]
+      })
+    : baseRows
+}

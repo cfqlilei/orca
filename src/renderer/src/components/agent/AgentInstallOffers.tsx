@@ -89,7 +89,12 @@ export function AgentInstallOffers({
         : hostTarget?.kind === 'environment'
           ? hostSettings?.disabledTuiAgents
           : undefined
-  const candidates = agentInstallOfferCandidates(effectiveDisabled)
+  const candidates = agentInstallOfferCandidates(effectiveDisabled).filter(
+    (agent) =>
+      !settledContext?.settings?.agentLaunchPresets?.some(
+        (item) => item.id === agent && item.hidden
+      )
+  )
   const target = hostTarget ?? LOCAL_TARGET
   const observations: Record<'claude' | 'codex', ManagedRuntimeInstallObservation> = {
     claude: useManagedRuntimeInstall(

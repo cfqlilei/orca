@@ -196,9 +196,16 @@ export function useMobileNewTabAgentOptions(args: {
     const ids = availableChatAgents
       ? [...detected.detectedAgents, ...availableChatAgents]
       : detected.detectedAgents
-    return newTabAgentOptionsFrom(settings.data?.settings, ids).map((option) =>
-      cli.has(option.agent) ? option : { ...option, chatOnly: true, nativeChatDefault: true }
-    )
+    // 自定义配置只能由宿主 CLI 执行，纯聊天安装无法运行启动参数。
+    return newTabAgentOptionsFrom(settings.data?.settings, ids)
+      .filter((option) => !option.presetId || cli.has(option.agent))
+      .map((option) =>
+        option.presetId
+          ? { ...option, cliOnly: true, terminalView: true, nativeChatDefault: false }
+          : cli.has(option.agent)
+            ? option
+            : { ...option, chatOnly: true, nativeChatDefault: true }
+      )
   }, [availableChatAgents, detected, loadState, settings.data])
   const registered = useMobileRegisteredAgents(client, connected && structuredHost && open)
   const picked = useSerializedStoredState<AgentLaunchSurface | null>(
@@ -223,7 +230,9 @@ export function useMobileNewTabAgentOptions(args: {
     () =>
       structuredHost
         ? resolveNewTabAgentSurfaces({
-            agents: listed.filter((option) => !option.chatOnly).map((option) => option.agent),
+            agents: listed
+              .filter((option) => !option.chatOnly && !option.presetId)
+              .map((option) => option.agent),
             chatAgents: registered && new Set(registered.map((row) => row.agent)),
             picked: picked.value,
             hostDefaults
@@ -235,7 +244,7 @@ export function useMobileNewTabAgentOptions(args: {
     () =>
       surfaces
         ? listed.map((option) =>
-            option.chatOnly
+            option.chatOnly || option.presetId
               ? option
               : {
                   ...option,

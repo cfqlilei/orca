@@ -13,6 +13,7 @@ import type { SessionOptionValue } from '../../../../../shared/native-chat/input
 export type AgentStartedTelemetry = EventProps<'agent_started'>
 
 export type FreshWorkspaceAgentLaunch = {
+  presetId?: string
   agentArgs?: string | null
   actionAgentArgs?: string
   sessionOptions?: Readonly<Record<string, SessionOptionValue>>

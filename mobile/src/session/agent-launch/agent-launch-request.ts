@@ -48,8 +48,27 @@ export function readAgentLaunchSupport(
 
 export type WorktreeCreateAgentLaunch = {
   agent: TuiAgent
+  presetId?: string
   supported: AgentLaunchSupport | false | Promise<AgentLaunchSupport | false>
   prompt?: AgentLaunchPrompt
+}
+
+/** 创建工作区时传递预设标识和待填入的原始链接，空白终端无需启动智能体。 */
+export function workspaceAgentLaunch(
+  choice: TuiAgent | 'blank' | undefined,
+  supported: WorktreeCreateAgentLaunch['supported'],
+  presetId?: string,
+  draftUrl?: string
+): WorktreeCreateAgentLaunch | undefined {
+  if (!choice || choice === 'blank') {
+    return undefined
+  }
+  return {
+    agent: choice,
+    supported,
+    ...(presetId ? { presetId } : {}),
+    ...(draftUrl ? { prompt: { text: draftUrl, delivery: 'draft' } } : {})
+  }
 }
 
 export type AgentLaunchCreateOutcome = {
@@ -62,10 +81,12 @@ export function agentLaunchCreateParams(
   agent: TuiAgent,
   create: WorkspaceCreateParams,
   operationId?: string | null,
-  prompt?: AgentLaunchPrompt
+  prompt?: AgentLaunchPrompt,
+  presetId?: string
 ): RpcSendParams<'agent.launch'> {
   return {
     agent,
+    ...(presetId ? { presetId } : {}),
     ...(operationId ? { operationId } : {}),
     ...(prompt ? { prompt } : {}),
     ...mobileTerminalCreateThemeParams(getMobileColorScheme()),
@@ -76,6 +97,7 @@ export function agentLaunchCreateParams(
 // Use the separate replay method: older hosts would strip operationId from agent.launch and run an unprotected duplicate.
 export function agentLaunchExistingParams(args: {
   agent: TuiAgent
+  presetId?: string
   worktreeId: string
   operationId: string
   prompt?: AgentLaunchPrompt
@@ -92,6 +114,7 @@ export function agentLaunchExistingParams(args: {
 }): RpcSendParams<'agent.launchReplay'> {
   return {
     agent: args.agent,
+    ...(args.presetId ? { presetId: args.presetId } : {}),
     ...(args.agentArgs !== undefined ? { agentArgs: args.agentArgs } : {}),
     ...(args.surface ? { surface: args.surface } : {}),
     ...(args.nativeChatDefault !== undefined ? { nativeChatDefault: args.nativeChatDefault } : {}),

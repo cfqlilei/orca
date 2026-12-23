@@ -161,6 +161,7 @@ export const WorktreeCreate = lazyZodSchema(() =>
       startupAgent: OptionalTuiAgent,
       startupPrompt: OptionalString,
       startupAgentArgs: AgentArgs.optional(),
+      startupPresetId: z.string().min(1).optional(),
       startupSessionOptions: z.record(z.string(), z.string()).optional(),
       startupLaunchPreferences: LaunchPreferences.optional(),
       // Which surface asked for the agent the host launches from `startupAgent` or `startupDraft`.

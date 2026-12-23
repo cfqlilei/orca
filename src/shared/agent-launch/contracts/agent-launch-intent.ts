@@ -46,6 +46,7 @@ export type AgentLaunchIntent = {
   reuseTerminal?: AgentLaunchReusedTerminal
   /** Tri-state arguments: absent uses defaults, null explicitly clears them. Overrides remain terminal-only; structured chat uses host settings and reports a warning. */
   agentArgs?: string | null
+  presetId?: string
   /** An outside-workspace cwd forces a terminal via tui_launch_command; structured sessions cannot start in another directory. */
   cwd?: string
   /** Caller-only UI source for agent_started telemetry; never affects launch behavior. */

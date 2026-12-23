@@ -130,6 +130,7 @@ export async function beginPaneAgentLaunch(args: {
     options: {
       startupAgent: intent.agent,
       ...(intent.agentArgs !== undefined ? { agentArgs: intent.agentArgs } : {}),
+      ...(intent.presetId ? { presetId: intent.presetId } : {}),
       ...(request && 'extraAgentArgs' in request && typeof request.extraAgentArgs === 'string'
         ? { extraAgentArgs: request.extraAgentArgs }
         : {}),
