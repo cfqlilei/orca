@@ -42,10 +42,12 @@ export function terminalDisplayModeAdopter(
     if (displayMode !== 'auto' && displayMode !== 'phone' && displayMode !== 'desktop') {
       return
     }
+    // 新订阅首次回报即使与上次相同，也要让当前页签重新判断是否需要适配。
+    const first = modesRef != null && !modesRef.current.has(handle)
     modesRef?.current.set(handle, displayMode)
     // Reuse mode Map on no-op frames so every stream pass cannot rerender the route.
     setTerminalModes((prev) =>
-      prev.get(handle) === displayMode ? prev : new Map(prev).set(handle, displayMode)
+      !first && prev.get(handle) === displayMode ? prev : new Map(prev).set(handle, displayMode)
     )
   }
 }
