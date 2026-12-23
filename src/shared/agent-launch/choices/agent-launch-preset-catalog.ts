@@ -32,10 +32,26 @@ export function listAgentLaunchPresets(
   const rows = [...presets]
   for (const agent of builtinAgents) {
     if (!ids.has(agent)) {
-      rows.push({ id: agent, agent })
+      rows.push({ id: agent, agent, hidden: true })
     }
   }
   return includeHidden ? rows : rows.filter((row) => !row.hidden)
+}
+
+/** 自动选择和安装推荐也必须排除尚未配置的内置项。 */
+export function hiddenBuiltinAgents(presets?: readonly AgentLaunchPreset[]): TuiAgent[] {
+  return listAgentLaunchPresets(presets, true)
+    .filter((item) => item.id === item.agent && item.hidden)
+    .map((item) => item.agent)
+}
+
+/** 单项和批量操作只修改最新目录的显隐标志。 */
+export function setAgentLaunchPresetsHidden(
+  rows: readonly AgentLaunchPreset[],
+  hidden: boolean,
+  id?: string
+): AgentLaunchPreset[] {
+  return rows.map((row) => (id === undefined || row.id === id ? { ...row, hidden } : row))
 }
 
 /** 配对客户端只接收目录，实际启动命令保留在宿主。 */
@@ -49,25 +65,23 @@ export function withAgentLaunchPresets(
   detectedIds: readonly TuiAgent[] | null,
   presets: AgentLaunchDefaults['agentLaunchPresets']
 ) {
-  return presets?.length
-    ? listAgentLaunchPresets(presets).flatMap<NewTabAgentMenuRow>((item, presetOrder) => {
-        const own = baseRows.filter((row) => row.agent === item.agent)
-        if (item.id === item.agent) {
-          return own.map((row) => ({ ...row, presetOrder }))
-        }
-        if (!detectedIds?.includes(item.agent) || !own.length) {
-          return []
-        }
-        return [
-          {
-            kind: 'cli' as const,
-            agent: item.agent,
-            presetId: item.id,
-            presetName: item.name,
-            presetOrder,
-            executionHostId: own[0].executionHostId
-          }
-        ]
-      })
-    : baseRows
+  return listAgentLaunchPresets(presets).flatMap<NewTabAgentMenuRow>((item, presetOrder) => {
+    const own = baseRows.filter((row) => row.agent === item.agent)
+    if (item.id === item.agent) {
+      return own.map((row) => ({ ...row, presetOrder }))
+    }
+    if (!detectedIds?.includes(item.agent) || !own.length) {
+      return []
+    }
+    return [
+      {
+        kind: 'cli' as const,
+        agent: item.agent,
+        presetId: item.id,
+        presetName: item.name,
+        presetOrder,
+        executionHostId: own[0].executionHostId
+      }
+    ]
+  })
 }

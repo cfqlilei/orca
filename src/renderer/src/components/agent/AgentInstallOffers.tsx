@@ -13,6 +13,7 @@ import {
 } from '@/runtime/hosts/installation/use-managed-runtime-install'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
+import { hiddenBuiltinAgents } from '../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { TuiAgent } from '../../../../shared/agent-launch/catalog/tui-agent'
 import type { AgentPickerEntry } from '../../../../shared/agent-launch/picker/agent-launch-picker'
 import { agentInstallOfferCandidates } from '../../../../shared/agent-launch/picker/agent-launch-picker-listing'
@@ -89,11 +90,12 @@ export function AgentInstallOffers({
         : hostTarget?.kind === 'environment'
           ? hostSettings?.disabledTuiAgents
           : undefined
+  const hidden =
+    model?.state === 'settled' && model.terminalOffered
+      ? hiddenBuiltinAgents(settledContext?.settings?.agentLaunchPresets)
+      : []
   const candidates = agentInstallOfferCandidates(effectiveDisabled).filter(
-    (agent) =>
-      !settledContext?.settings?.agentLaunchPresets?.some(
-        (item) => item.id === agent && item.hidden
-      )
+    (agent) => !hidden.includes(agent)
   )
   const target = hostTarget ?? LOCAL_TARGET
   const observations: Record<'claude' | 'codex', ManagedRuntimeInstallObservation> = {

@@ -26,6 +26,7 @@ import {
   getAgentLabel,
   type AgentCatalogEntry
 } from '@/lib/agent-catalog/agent-catalog'
+import { setAgentLaunchPresetsHidden } from '../../../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import { createNonSecureContextUuid } from '../../../../../../shared/identifiers/non-secure-context-uuid'
 import {
   isValidAgentLaunchPresetCommand,
@@ -67,6 +68,8 @@ export function AgentLaunchPresets({
       setSaving(false)
     }
   }
+  const setHidden = (hidden: boolean, id?: string) =>
+    save((current) => setAgentLaunchPresetsHidden(current, hidden, id))
   const change = (item: AgentLaunchPreset) =>
     save((current) => current.map((row) => (row.id === item.id ? item : row)))
   const create = (source: AgentLaunchPreset) =>
@@ -88,15 +91,35 @@ export function AgentLaunchPresets({
   return (
     <SettingsGroup
       title="智能体启动配置"
+      wrapAction
       action={
-        <Button
-          size="xs"
-          variant="ghost"
-          onClick={() => create({ id: initial.id, agent: initial.id })}
-        >
-          <Plus />
-          新增智能体
-        </Button>
+        <div className="flex flex-wrap items-center gap-1">
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={saving || !items.some((item) => item.hidden)}
+            onClick={() => void setHidden(false)}
+          >
+            全部启用
+          </Button>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={saving || !items.some((item) => !item.hidden)}
+            onClick={() => void setHidden(true)}
+          >
+            全部停用
+          </Button>
+          <Button
+            disabled={saving}
+            size="xs"
+            variant="ghost"
+            onClick={() => create({ id: initial.id, agent: initial.id })}
+          >
+            <Plus />
+            新增智能体
+          </Button>
+        </div>
       }
     >
       <div className="flex items-center gap-4 py-2 text-xs text-muted-foreground">
@@ -132,7 +155,7 @@ export function AgentLaunchPresets({
                 aria-label={`显示 ${label(item)}`}
                 disabled={saving}
                 checked={!item.hidden}
-                onCheckedChange={(shown) => void change({ ...item, hidden: !shown })}
+                onCheckedChange={(shown) => void setHidden(!shown, item.id)}
               />
               <div className="flex w-24">
                 <Action title="编辑" onClick={() => setEditor({ action: 'edit', item })}>

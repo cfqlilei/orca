@@ -1,4 +1,5 @@
 import { expect, it } from 'vitest'
+import { MOBILE_AGENT_CATALOG, mobileAgentCatalog } from '../../agents/mobile-agent-catalog'
 import { buildMobileNewTabAgentOptions } from './mobile-new-tab-agent-options'
 import { agentLaunchExistingParams } from './agent-launch-request'
 import { resolveNewWorktreeAgentSelection } from '../../new-workspace/creation/runtime/new-worktree-agent-selection'
@@ -42,4 +43,28 @@ it('手机工作区显式选择后保留配置，目录刷新移除时不能误�
     runtimeSettings: { agentLaunchPresets: [first] }
   })
   expect(stale.selectedAgent.id).toBe('__blank__')
+})
+
+it('手机启动目录默认隐藏，保留图标和快捷命令所需的完整元数据', () => {
+  expect(MOBILE_AGENT_CATALOG.some((item) => item.id === 'claude')).toBe(true)
+  expect(mobileAgentCatalog()).toEqual([])
+  expect(buildMobileNewTabAgentOptions(runtimeSettings, null)).toEqual([])
+  for (const settings of [
+    undefined,
+    {},
+    { agentLaunchPresets: [] },
+    {
+      agentLaunchPresets: runtimeSettings.agentLaunchPresets.map((item) => ({
+        ...item,
+        hidden: true
+      }))
+    }
+  ]) {
+    expect(buildMobileNewTabAgentOptions(settings, detectedAgentIds)).toEqual([])
+  }
+  expect(
+    buildMobileNewTabAgentOptions({ agentLaunchPresets: [first] }, detectedAgentIds).map(
+      (item) => item.presetId
+    )
+  ).toEqual(['first'])
 })

@@ -4,7 +4,12 @@ import {
   agentPickerEntriesFromRows,
   agentPickerLaunchInputs
 } from '../picker/agent-launch-picker'
-import { agentLaunchPresetDirectory, withAgentLaunchPresets } from './agent-launch-preset-catalog'
+import {
+  agentLaunchPresetDirectory,
+  withAgentLaunchPresets,
+  setAgentLaunchPresetsHidden,
+  hiddenBuiltinAgents
+} from './agent-launch-preset-catalog'
 import { AgentLaunch, AgentLaunchReplay } from '../../rpc-contract/agent-launch/agent-launch-params'
 import { computeAgentLaunchFingerprint } from '../contracts/agent-launch-operation'
 import { TUI_AGENT_AUTO_PICK_ORDER } from '../catalog/tui-agent-selection'
@@ -35,12 +40,34 @@ describe('智能体启动配置', () => {
     const all = listAgentLaunchPresets(restored, true).map((item) => item.id)
     expect(all.slice(0, 3)).toEqual(['custom-glm', 'claude', 'codex'])
     expect(all).toHaveLength(TUI_AGENT_AUTO_PICK_ORDER.length + 1)
-    expect(listAgentLaunchPresets(restored).map((item) => item.id)).toEqual(
-      all.filter((id) => id !== 'claude')
-    )
-    expect(listAgentLaunchPresets(undefined).map((item) => item.id)).toEqual(
+    expect(listAgentLaunchPresets(restored).map((item) => item.id)).toEqual(['custom-glm', 'codex'])
+    expect(listAgentLaunchPresets(undefined)).toEqual([])
+    expect(listAgentLaunchPresets([])).toEqual([])
+    expect(listAgentLaunchPresets(undefined, true).map((item) => item.id)).toEqual(
       TUI_AGENT_AUTO_PICK_ORDER
     )
+    expect(hiddenBuiltinAgents(restored)).toEqual(expect.arrayContaining(['claude', 'gemini']))
+    expect(hiddenBuiltinAgents(restored)).not.toContain('codex')
+  })
+
+  it('显隐仅修改目标标志，保留排序、命令和启动参数', () => {
+    const saved = [glm, claude]
+    const hidden = setAgentLaunchPresetsHidden(saved, true)
+    expect(hidden).toEqual(saved.map((item) => ({ ...item, hidden: true })))
+    expect(listAgentLaunchPresets(hidden)).toEqual([])
+    const single = setAgentLaunchPresetsHidden(hidden, false, glm.id)
+    expect(listAgentLaunchPresets(single)).toEqual([{ ...glm, hidden: false }])
+    const shown = setAgentLaunchPresetsHidden(single, false)
+    expect(shown).toEqual(saved.map((item) => ({ ...item, hidden: false })))
+    expect(setAgentLaunchPresetsHidden(shown, false)).toEqual(shown)
+    expect(saved[0].hidden).toBeUndefined()
+  })
+
+  it('复制隐藏项默认显示，仍拒绝空名称', () => {
+    const source = { ...glm, hidden: true }
+    const copy = copyAgentLaunchPreset({}, source, 'copy', '副本')
+    expect(listAgentLaunchPresets([copy])).toEqual([copy])
+    expect(() => copyAgentLaunchPreset({}, source, 'copy', ' ')).toThrow()
   })
 
   it('复制启动快照后不跟随基础命令、模型或权限变化', () => {
@@ -161,10 +188,10 @@ describe('配置写入与选择身份', () => {
     expect(isValidAgentLaunchPresetCommand('claude && extra', '')).toBe(false)
   })
 
-  it('未配置时沿用基础菜单，隐藏或主机缺少 CLI 时不生成独立入口', () => {
+  it('未配置时隐藏基础菜单，隐藏或主机缺少 CLI 时不生成独立入口', () => {
     const rows = [{ kind: 'chat' as const, agent: 'claude' as const }]
-    expect(withAgentLaunchPresets(rows, null, undefined)).toEqual(rows)
-    expect(withAgentLaunchPresets(rows, ['claude'], [])).toEqual(rows)
+    expect(withAgentLaunchPresets(rows, null, undefined)).toEqual([])
+    expect(withAgentLaunchPresets(rows, ['claude'], [])).toEqual([])
     const hidden = { ...claude, hidden: true }
     expect(withAgentLaunchPresets(rows, ['claude'], [hidden, { ...glm, hidden: true }])).toEqual([])
     expect(withAgentLaunchPresets(rows, null, [hidden, glm])).toEqual([])

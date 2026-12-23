@@ -9,6 +9,7 @@ import { appStoreActions } from '@/store/actions'
 import { mutateHostAgentLaunchSettings } from '@/runtime/agent-launch-settings/agent-launch-settings-transport'
 import type { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
 import { parseExecutionHostId } from '../../../../../shared/execution-host/execution-host'
+import { hiddenBuiltinAgents } from '../../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import { buildDefaultAgentSettingsUpdate } from '../../../../../shared/agent-launch/choices/default-agent-settings'
 import type { GlobalSettings } from '../../../../../shared/settings/global-settings-types'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
@@ -78,9 +79,7 @@ export function resolveComposerAgentSelection(
   // 探测未完成时沿用原有候选目录。
   const hiddenBuiltins =
     observation.model.state === 'settled'
-      ? observation.model.pickerContext?.settings?.agentLaunchPresets
-          ?.filter((item) => item.id === item.agent && item.hidden)
-          .map((item) => item.agent)
+      ? hiddenBuiltinAgents(observation.model.pickerContext?.settings?.agentLaunchPresets)
       : undefined
   const preferredQuickAgent = pickQuickWorkspaceAgent(
     agentPreferences.defaultTuiAgent,
