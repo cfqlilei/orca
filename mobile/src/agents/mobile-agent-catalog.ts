@@ -16,10 +16,11 @@ export type MobileAgentCatalogEntry = {
 
 /** 配置标识区分同一 CLI 的多个入口，能力检查和图标仍按基础智能体。 */
 export function mobileAgentCatalog(presets?: AgentLaunchPreset[]): MobileAgentCatalogEntry[] {
-  if (!presets) {
-    return MOBILE_AGENT_CATALOG
-  }
-  return listAgentLaunchPresets(presets)
+  return catalogEntries(listAgentLaunchPresets(presets))
+}
+
+function catalogEntries(items: AgentLaunchPreset[]): MobileAgentCatalogEntry[] {
+  return items
     .filter((entry) => isTuiAgent(entry.agent))
     .map(({ agent: id, id: presetId, name }) => ({
       id,
@@ -31,4 +32,5 @@ export function mobileAgentCatalog(presets?: AgentLaunchPreset[]): MobileAgentCa
     }))
 }
 
-export const MOBILE_AGENT_CATALOG = mobileAgentCatalog([])
+/** 图标和快捷命令使用完整内置元数据，不随启动入口显隐变化。 */
+export const MOBILE_AGENT_CATALOG = catalogEntries(listAgentLaunchPresets(undefined, true))
