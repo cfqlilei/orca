@@ -76,7 +76,8 @@ describe('git:diff repository scope', () => {
     })
 
     expect(getDiff).toHaveBeenCalledWith('/work/app/pkg/sub', 'src/a.ts', false, undefined, {
-      admissionTier: 'interactive'
+      admissionTier: 'interactive',
+      guessFileEncoding: true
     })
   })
 
@@ -84,7 +85,8 @@ describe('git:diff repository scope', () => {
     await invoke('git:diff', { worktreePath, filePath: 'src/a.ts', staged: true })
 
     expect(getDiff).toHaveBeenCalledWith(worktreePath, 'src/a.ts', true, undefined, {
-      admissionTier: 'interactive'
+      admissionTier: 'interactive',
+      guessFileEncoding: true
     })
   })
 
@@ -124,7 +126,7 @@ describe('git:commitDiff repository scope', () => {
     expect(getCommitDiff).toHaveBeenCalledWith(
       '/work/app/pkg/sub',
       { commitOid, parentOid: null, filePath: 'src/a.ts', oldPath: 'src/old.ts' },
-      { admissionTier: 'interactive' }
+      { admissionTier: 'interactive', guessFileEncoding: true }
     )
   })
 
@@ -134,7 +136,7 @@ describe('git:commitDiff repository scope', () => {
     expect(getCommitDiff).toHaveBeenCalledWith(
       worktreePath,
       { commitOid, parentOid: null, filePath: 'src/a.ts', oldPath: undefined },
-      { admissionTier: 'interactive' }
+      { admissionTier: 'interactive', guessFileEncoding: true }
     )
   })
 
