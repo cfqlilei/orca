@@ -1,3 +1,7 @@
+import { agentLaunchSettingsRollbackUpdates } from '../../terminal/launch/agent-launch-settings-rollback'
+import { editableHostAgentLaunchPresets } from '../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
+import { AgentLaunchSettingsMutation } from '../../../../shared/rpc-contract/agent-launch/agent-launch-settings-params'
+import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import { expect, it } from 'vitest'
 import { RuntimeClientSettingsController } from '../../client/settings/runtime-client-settings'
 import { getDefaultSettings } from '../../../../shared/orca-profiles/constants'
@@ -103,4 +107,47 @@ it('宿主设置与启动设置都提供同一脱敏目录，保留顺序和显�
     expect(JSON.stringify(view)).not.toContain('glm-5.3[1m]')
   }
   expect(stored.agentLaunchPresets[0]).toEqual(preset)
+})
+
+it('授权编辑按宿主独立持久化，旧快照与无效输入不能覆盖已保存的命令', async () => {
+  const host = () => {
+    let stored: GlobalSettings = {
+      ...getDefaultSettings(process.cwd()),
+      disabledTuiAgents: ['claude']
+    }
+    const controller = new RuntimeClientSettingsController({
+      getSettings: () => stored,
+      updateSettings: (updates: Partial<GlobalSettings>) => (stored = { ...stored, ...updates }),
+      runDurableMutation: <T>(mutate: () => { value: T }) => Promise.resolve(mutate().value)
+    })
+    return { controller, read: () => editableHostAgentLaunchPresets(stored) }
+  }
+  const first = host()
+  const other = host()
+  expect(first.controller.getAgentLaunch().presetsSupported).toBe(true)
+  const before = first.read()
+  expect(before.find((row) => row.id === 'claude')?.hidden).toBe(true)
+  const rows = [preset, ...before]
+  const save = (expected: typeof before, items: typeof rows) =>
+    first.controller.mutateAgentLaunch(
+      AgentLaunchSettingsMutation.parse({ type: 'presets', expected, items })
+    )
+  const saved = await save(before, rows)
+  expect(saved.agentLaunchPresets?.[0]).not.toHaveProperty('command')
+  expect(first.read()).toEqual(rows)
+  expect(other.read()).toEqual(before)
+  await expect(save(before, [])).rejects.toThrow()
+  await expect(save(rows, [preset, preset])).rejects.toThrow()
+  expect(first.read()).toEqual(rows)
+  await save(rows, [])
+  expect(first.read().every((row) => row.hidden)).toBe(true)
+})
+
+it('写盘失败回滚至未配置状态，不覆盖其后保存的目录', () => {
+  const applied = { agentLaunchPresets: [preset] }
+  const rollback = agentLaunchSettingsRollbackUpdates({}, applied, applied, applied)
+  expect(rollback).toStrictEqual({ agentLaunchPresets: undefined })
+  expect(
+    agentLaunchSettingsRollbackUpdates({}, applied, { agentLaunchPresets: [] }, applied)
+  ).toEqual({})
 })

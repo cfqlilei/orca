@@ -1,3 +1,4 @@
+import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type {
   AgentLaunchSettings,
@@ -12,6 +13,7 @@ import { AgentLaunchSettingsLoading } from './AgentLaunchSettingsLoading'
 import {
   mutateHostAgentLaunchSettings,
   readHostAgentLaunchSettings,
+  hostAgentLaunchSettingsSource,
   hostSupportsAutoPermissions,
   hostSupportsLaunchChoices,
   hostSupportsNativeChatPermissions,
@@ -25,11 +27,27 @@ import {
 } from '../permissions/agent-permission-override-notice'
 import { useTranslate } from '@/i18n/use-translate'
 
+import { hostAgentLaunchPresets } from '../../../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
+
+/** 编辑快照需要设置写权限，不进入普通目录的共享读取缓存。 */
+async function readHostAgentLaunchPresets(owner: AgentLaunchSettingsOwner, signal: AbortSignal) {
+  const result = await callRuntimeRpc<{
+    items: NonNullable<AgentLaunchSettings['agentLaunchPresets']>
+  }>(
+    { kind: 'environment', environmentId: owner.environmentId },
+    'settings.getAgentLaunchPresets',
+    undefined,
+    { expectedEnvironmentPairingRevision: owner.pairingRevision, signal, timeoutMs: 15_000 }
+  )
+  return result.items
+}
+
 type ReadState =
   | { kind: 'loading' | 'unsupported' | 'failed' }
   | {
       kind: 'ready'
       settings: AgentLaunchSettings
+      presets: AgentLaunchSettings['agentLaunchPresets']
       autoSupported: boolean
       choicesSupported: boolean
       nativeChatPermissionsSupported: boolean
@@ -83,11 +101,17 @@ export function HostAgentLaunchSettings({
         hostSupportsOwnChatPermissions(owner),
         hostSupportsLaunchChoices(owner)
       ])
+      // 旧服务或编辑权限不足时仍允许使用原有基础设置。
+      const presets =
+        settings?.presetsSupported && !controller.signal.aborted
+          ? await readHostAgentLaunchPresets(owner, controller.signal).catch(() => undefined)
+          : undefined
       if (!controller.signal.aborted) {
         setRead(
           settings
             ? {
                 kind: 'ready',
+                presets,
                 settings,
                 autoSupported,
                 choicesSupported,
@@ -125,7 +149,13 @@ export function HostAgentLaunchSettings({
     try {
       const settings = await mutateHostAgentLaunchSettings(owner, mutation, controller.signal)
       if (!controller.signal.aborted) {
-        setRead({ ...latest, settings })
+        let presets = latest.presets
+        if (mutation.type === 'presets') {
+          presets = mutation.items
+        } else if (presets && settings.agentLaunchPresets === undefined) {
+          presets = hostAgentLaunchPresets(settings)
+        }
+        setRead({ ...latest, settings, presets })
         acknowledged?.(latest.settings, settings)
       }
     } catch {
@@ -186,6 +216,30 @@ export function HostAgentLaunchSettings({
       <fieldset className="min-w-0 space-y-10">
         <AgentLaunchSettingsCatalog
           settings={read.settings}
+          remotePresets={
+            read.presets
+              ? {
+                  settings: {
+                    ...hostAgentLaunchSettingsSource(read.settings),
+                    agentLaunchPresets: read.presets
+                  },
+                  updatePresets: (change) =>
+                    enqueue(async () => {
+                      const latest = currentRead.current
+                      if (latest.kind !== 'ready' || !latest.presets) {
+                        throw new Error('agent_launch_settings_unavailable')
+                      }
+                      await write({
+                        type: 'presets',
+                        expected: latest.presets,
+                        items: change(latest.presets)
+                      })
+                    })
+                }
+              : read.settings.presetsSupported
+                ? 'failed'
+                : 'unsupported'
+          }
           mutate={mutate}
           detectionTarget={detectionTarget}
           hostName={hostName}

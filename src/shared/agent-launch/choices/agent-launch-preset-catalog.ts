@@ -38,6 +38,28 @@ export function listAgentLaunchPresets(
   return includeHidden ? rows : rows.filter((row) => !row.hidden)
 }
 
+/** 未配置目录时沿用该宿主的启用状态，显式空目录表示全部隐藏。 */
+export function hostAgentLaunchPresets(settings: {
+  agentLaunchPresets?: AgentLaunchPreset[]
+  disabledTuiAgents?: TuiAgent[]
+}): AgentLaunchPreset[] {
+  return (
+    settings.agentLaunchPresets ??
+    builtinAgents.map((agent) => ({
+      id: agent,
+      agent,
+      hidden: settings.disabledTuiAgents?.includes(agent) ?? false
+    }))
+  )
+}
+
+/** 编辑快照补齐内置项，旧目录仍可通过界面逐项恢复。 */
+export function editableHostAgentLaunchPresets(
+  settings: Parameters<typeof hostAgentLaunchPresets>[0]
+) {
+  return listAgentLaunchPresets(hostAgentLaunchPresets(settings), true)
+}
+
 /** 自动选择和安装推荐也必须排除尚未配置的内置项。 */
 export function hiddenBuiltinAgents(presets?: readonly AgentLaunchPreset[]): TuiAgent[] {
   return listAgentLaunchPresets(presets, true)

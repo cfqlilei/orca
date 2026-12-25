@@ -1,5 +1,5 @@
 import { readRuntimeHostStatusEntry } from '@/store/slices/runtime-status/views/runtime-status-owner'
-import { listAgentLaunchPresets } from '../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
+import { hostAgentLaunchPresets } from '../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { GlobalSettings } from '../../../../shared/settings/global-settings-types'
 import {
   isRuntimeHostContactRevoked,
@@ -95,14 +95,7 @@ function refresh(entry: Resource): void {
           ? {
               defaultTuiAgent: settings.defaultTuiAgent,
               disabledTuiAgents: settings.disabledTuiAgents,
-              // 2026-12-25 陈凤庆：远端未配置目录时沿用该主机的启用状态，显式空目录仍表示全部隐藏。
-              agentLaunchPresets:
-                settings.agentLaunchPresets ??
-                listAgentLaunchPresets([], true).map(({ id, agent }) => ({
-                  id,
-                  agent,
-                  hidden: settings.disabledTuiAgents?.includes(agent) ?? false
-                })),
+              agentLaunchPresets: hostAgentLaunchPresets(settings),
               agentLaunchChoices: settings.agentLaunchChoices,
               agentDefaultArgs: settings.agentDefaultArgs,
               agentPermissionDefault: settings.agentPermissionDefault,

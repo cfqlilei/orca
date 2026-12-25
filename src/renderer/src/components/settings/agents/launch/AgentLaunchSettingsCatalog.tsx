@@ -1,4 +1,4 @@
-import { AgentLaunchPresets } from './AgentLaunchPresets'
+import { AgentLaunchPresets, type PresetEditor } from './AgentLaunchPresets'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpdateButton'
@@ -88,6 +88,7 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported = true,
   nativeChatPermissionsSupported = false,
   chatOwnSupported = false,
+  remotePresets,
   local
 }: {
   settings: AgentLaunchSettings
@@ -100,9 +101,10 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported?: boolean
   nativeChatPermissionsSupported?: boolean
   chatOwnSupported?: boolean
+  remotePresets?: PresetEditor
   local?: {
     settings: GlobalSettings
-    updatePresets: React.ComponentProps<typeof AgentLaunchPresets>['updatePresets']
+    updatePresets: Exclude<PresetEditor, string>['updatePresets']
     saveEnvironment: (agent: TuiAgent, value: Record<string, string>) => Promise<void>
     updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
   }
@@ -374,14 +376,11 @@ export function AgentLaunchSettingsCatalog({
           )
         }
       />
-      {local && (
-        <AgentLaunchPresets
-          settings={local.settings}
-          updatePresets={local.updatePresets}
-          installed={installedAgents}
-          rowProps={rowProps}
-        />
-      )}
+      <AgentLaunchPresets
+        editor={local ?? remotePresets ?? 'unsupported'}
+        installed={installedAgents}
+        rowProps={rowProps}
+      />
       <AgentDetectionCatalog
         detectedAgents={installedAgents}
         undetectedAgents={undetectedAgents}

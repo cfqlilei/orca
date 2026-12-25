@@ -41,14 +41,52 @@ import { AgentCatalogRow, type AgentCatalogRowProps } from './AgentCatalogRow'
 
 type Editor = { action: 'new' | 'edit' | 'delete'; item: AgentLaunchPreset }
 
-/** 内置智能体与独立启动配置共用一份展示顺序，显隐不改变 CLI 的可用性。 */
+/** 仅持有目标主机的设置与保存入口。 */
+export type PresetEditor =
+  | {
+      settings: Partial<GlobalSettings>
+      updatePresets: (change: (items: AgentLaunchPreset[]) => AgentLaunchPreset[]) => Promise<void>
+    }
+  | 'failed'
+  | 'unsupported'
+
+/** 区分旧服务和读取失败，禁止使用脱敏目录编辑。 */
 export function AgentLaunchPresets({
+  editor,
+  installed,
+  rowProps
+}: {
+  editor: PresetEditor
+  installed: AgentCatalogEntry[]
+  rowProps: (agent: AgentCatalogEntry, installed: boolean) => AgentCatalogRowProps
+}) {
+  if (typeof editor === 'string') {
+    return (
+      <p className="text-sm text-muted-foreground">
+        {editor === 'failed'
+          ? '智能体启动配置读取失败，请刷新重试。'
+          : '请更新远程服务后管理智能体启动配置。'}
+      </p>
+    )
+  }
+  return (
+    <PresetList
+      settings={editor.settings}
+      updatePresets={editor.updatePresets}
+      installed={installed}
+      rowProps={rowProps}
+    />
+  )
+}
+
+/** 内置智能体与独立启动配置共用一份展示顺序，显隐不改变 CLI 的可用性。 */
+function PresetList({
   settings,
   updatePresets,
   installed,
   rowProps
 }: {
-  settings: GlobalSettings
+  settings: Partial<GlobalSettings>
   updatePresets: (change: (items: AgentLaunchPreset[]) => AgentLaunchPreset[]) => Promise<void>
   installed: AgentCatalogEntry[]
   rowProps: (agent: AgentCatalogEntry, installed: boolean) => AgentCatalogRowProps
@@ -64,6 +102,8 @@ export function AgentLaunchPresets({
     try {
       await updatePresets(change)
       setEditor(undefined)
+    } catch {
+      // 保存方负责显示错误，保留当前草稿供重试。
     } finally {
       setSaving(false)
     }

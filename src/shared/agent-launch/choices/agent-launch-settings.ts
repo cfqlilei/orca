@@ -1,4 +1,5 @@
-import { agentLaunchPresetDirectory } from './agent-launch-preset-catalog'
+import { assertHostAgentLaunchPresetChange } from './agent-launch-presets'
+import { agentLaunchPresetDirectory, type AgentLaunchPreset } from './agent-launch-preset-catalog'
 import { resolveLocalWindowsAgentStartupShell } from '../../shell/launch/windows-terminal-shell'
 import { resolveStartupShell } from '../startup/tui-agent-startup-shell'
 import { agentPermissionHostPlatform } from '../permissions/agent-permission-env'
@@ -61,6 +62,8 @@ export type AgentLaunchSettingsSource = Partial<
 >
 
 export type AgentLaunchSettings = {
+  /** 仅新版宿主支持通过设置写权限读取可编辑快照。 */
+  presetsSupported?: true
   agentLaunchPresets?: GlobalSettings['agentLaunchPresets']
   defaultTuiAgent: GlobalSettings['defaultTuiAgent']
   newWorkspaceSetupOnly?: boolean
@@ -82,6 +85,7 @@ export type AgentLaunchSettings = {
 }
 
 export type AgentLaunchSettingsMutation =
+  | { type: 'presets'; expected: AgentLaunchPreset[]; items: AgentLaunchPreset[] }
   | { type: 'default'; agent: GlobalSettings['defaultTuiAgent']; setupOnly?: boolean }
   | { type: 'availability'; agent: TuiAgent; enabled: boolean }
   | {
@@ -127,6 +131,7 @@ export function projectAgentLaunchSettings(
   const composed = composeAgentLaunchProfile(settings, hostPlatform)
   const permissionMode = resolveAgentPermissionModeSummary(composed)
   return {
+    presetsSupported: true,
     agentLaunchPresets: agentLaunchPresetDirectory(settings.agentLaunchPresets),
     defaultTuiAgent: settings.defaultTuiAgent ?? null,
     newWorkspaceSetupOnly: false,
@@ -189,6 +194,9 @@ export function agentLaunchSettingsMutationUpdates(
     })
   )
   switch (mutation.type) {
+    case 'presets':
+      assertHostAgentLaunchPresetChange(settings, mutation)
+      return { agentLaunchPresets: mutation.items }
     case 'default':
       return buildDefaultAgentSettingsUpdate(mutation.agent)
     case 'availability':

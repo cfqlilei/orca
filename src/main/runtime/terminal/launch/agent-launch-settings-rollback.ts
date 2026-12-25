@@ -14,6 +14,10 @@ export function agentLaunchSettingsRollbackUpdates(
     (!Object.hasOwn(updates, 'newWorkspaceSetupOnly') ||
       Object.is(current.newWorkspaceSetupOnly, applied.newWorkspaceSetupOnly))
   const rollback: AgentLaunchSettingsSource = {
+    ...(Object.hasOwn(updates, 'agentLaunchPresets') &&
+    isDeepStrictEqual(current.agentLaunchPresets, applied.agentLaunchPresets)
+      ? { agentLaunchPresets: before.agentLaunchPresets }
+      : {}),
     ...(Object.hasOwn(updates, 'defaultTuiAgent') && defaultUnchanged
       ? { defaultTuiAgent: before.defaultTuiAgent ?? null }
       : {}),

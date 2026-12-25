@@ -1,3 +1,4 @@
+import { AgentLaunchSettingsMutation } from '../../rpc-contract/agent-launch/agent-launch-settings-params'
 import { describe, expect, it } from 'vitest'
 import {
   agentPickerDraft,
@@ -221,4 +222,17 @@ describe('配置写入与选择身份', () => {
       presetId: 'other'
     })
   })
+})
+
+it('远端启动配置写入需要原始快照、合法智能体和完整字段边界', () => {
+  const message = { type: 'presets', expected: [claude], items: [glm, claude] }
+  expect(AgentLaunchSettingsMutation.parse(message)).toEqual(message)
+  for (const invalid of [
+    { expected: undefined },
+    { items: [{ ...glm, agent: 'unknown' }] },
+    { items: [{ ...glm, command: 'invalid\0' }] },
+    { items: [{ ...glm, env: {} }] }
+  ]) {
+    expect(AgentLaunchSettingsMutation.safeParse({ ...message, ...invalid }).success).toBe(false)
+  }
 })
