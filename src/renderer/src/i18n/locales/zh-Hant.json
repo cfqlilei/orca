@@ -1,5 +1,7 @@
 {
   "agentLaunch": {
+    "presetsUnsupported": "此主機不支援自訂代理程式啟動預設集。",
+    "presetUnavailable": "此主機無法使用所選的預設集啟動代理程式。",
     "connectSsh": "連線至此工作區的 SSH 主機，然後再試一次。",
     "sshUnavailable": "此 SSH 主機無法啟動終端機。請在工作區中開啟終端機，並在該處啟動代理程式。",
     "reconnectServer": "重新連線至此工作區的 Orca 伺服器，然後再試一次。",
@@ -1724,6 +1726,28 @@
       }
     },
     "agents": {
+      "presets": {
+        "title": "代理程式啟動預設集",
+        "copyName": "{{name}} 的副本",
+        "enableAll": "全部啟用",
+        "disableAll": "全部停用",
+        "add": "新增代理程式",
+        "agentName": "代理程式名稱",
+        "show": "顯示",
+        "actions": "操作",
+        "showAgent": "顯示 {{agent}}",
+        "edit": "編輯",
+        "deleteTitle": "刪除啟動預設集",
+        "editTitle": "編輯代理程式",
+        "deleteDescription": "要刪除「{{name}}」嗎？執行中的工作階段不受影響。",
+        "description": "啟動引數會另外儲存。變更基礎代理程式的設定不會影響此預設集。",
+        "displayName": "顯示名稱",
+        "baseAgent": "基礎代理程式",
+        "command": "啟動命令",
+        "arguments": "啟動引數",
+        "invalidCommand": "請檢查啟動命令和引數中的引號。",
+        "skipPermissions": "此預設集會略過權限提示。請只在信任的環境中使用。"
+      },
       "fullAccessTeamDisabled": "你的團隊已關閉「完整存取權」。設為此模式的代理程式會改為請求核准。",
       "permissionsTitle": "權限",
       "permissionsChoiceExplanation": "設定代理程式無須詢問即可執行的操作。可在下方為個別代理程式覆寫。",
