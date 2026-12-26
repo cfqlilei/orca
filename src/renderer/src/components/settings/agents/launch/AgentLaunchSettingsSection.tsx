@@ -11,6 +11,7 @@ import {
   projectAgentLaunchSettings,
   type AgentLaunchSettingsMutation
 } from '../../../../../../shared/agent-launch/choices/agent-launch-settings'
+import { listAgentLaunchPresets } from '../../../../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { GlobalSettings } from '../../../../../../shared/settings/global-settings-types'
 import {
   AgentLaunchSettingsCatalog,
@@ -182,7 +183,15 @@ function LocalAgentLaunchSettings({
       renderPermissions={renderPermissions}
       nativeChatPermissionsSupported
       chatOwnSupported={chatOwnSupported}
-      local={{ settings, updateSettings, saveEnvironment }}
+      local={{
+        settings,
+        updateSettings,
+        saveEnvironment,
+        updatePresets: (change) =>
+          apply(undefined, (latest) => ({
+            agentLaunchPresets: change(listAgentLaunchPresets(latest.agentLaunchPresets, true))
+          }))
+      }}
     />
   )
 }

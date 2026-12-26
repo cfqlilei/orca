@@ -65,6 +65,7 @@ export function buildQuickComposerStartup(input: QuickComposerStartupInput): Qui
       : resolveAgentStartupPlanInputs({
           agent,
           settings: settings ?? {},
+          presetId: input.launchInputs?.presetId,
           agentArgs: input.launchInputs?.agentArgs,
           sessionOptions: input.launchInputs?.sessionOptions,
           platform: requireExecutionHostPlatform(input.launchHost),
@@ -174,17 +175,20 @@ export async function prepareQuickComposerStartup(
     (input.launchInputs !== undefined || Boolean(draftPrompt)) &&
     !input.ephemeralVm &&
     host?.kind === 'runtime' &&
-    readCachedRuntimeEnvironmentCapability(
-      host.environmentId,
-      WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY
-    ) === true
+    (input.launchInputs?.presetId !== undefined ||
+      readCachedRuntimeEnvironmentCapability(
+        host.environmentId,
+        WORKTREE_CREATE_AGENT_OPTIONS_RUNTIME_CAPABILITY
+      ) === true)
   const eager = hostComposes ? null : legacy()
   const seed = eager?.startupPlan
     ? eager.startupPlan.sessionOptions
     : input.agent
       ? terminalSessionOptionInputs({
           agent: input.agent,
-          settings: { agentLaunchChoices: settings?.agentLaunchChoices },
+          settings: input.launchInputs?.presetId
+            ? {}
+            : { agentLaunchChoices: settings?.agentLaunchChoices },
           agentArgs: input.launchInputs?.agentArgs,
           sessionOptions: input.launchInputs?.sessionOptions,
           shell: resolveStartupShell(

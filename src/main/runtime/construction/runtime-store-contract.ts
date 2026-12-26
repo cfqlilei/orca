@@ -1,4 +1,5 @@
 import type { Store } from '../../persistence/loading-store/store'
+import type { AgentLaunchDefaults } from '../../../shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { NativeChatPromptSuggestionSettingsSlice } from '../../../shared/native-chat/settings/native-chat-appearance-settings'
 import type { GlobalSettings } from '../../../shared/settings/global-settings-types'
 import type { VoiceSettings } from '../../../shared/speech/speech-types'
@@ -199,8 +200,6 @@ export type RuntimeStore = {
     newWorkspaceSetupOnly?: GlobalSettings['newWorkspaceSetupOnly']
     disabledTuiAgents?: GlobalSettings['disabledTuiAgents']
     agentCmdOverrides?: GlobalSettings['agentCmdOverrides']
-    agentLaunchChoices?: GlobalSettings['agentLaunchChoices']
-    agentDefaultArgs?: GlobalSettings['agentDefaultArgs']
     agentDefaultEnv?: GlobalSettings['agentDefaultEnv']
     agentPermissionDefault?: GlobalSettings['agentPermissionDefault']
     agentPermissionOverrides?: GlobalSettings['agentPermissionOverrides']
@@ -294,7 +293,8 @@ export type RuntimeStore = {
     aiVaultSearch?: GlobalSettings['aiVaultSearch']
     sourceControlAi?: GlobalSettings['sourceControlAi']
     commitMessageAi?: GlobalSettings['commitMessageAi']
-  } & NativeChatPromptSuggestionSettingsSlice &
+  } & AgentLaunchDefaults &
+    NativeChatPromptSuggestionSettingsSlice &
     Pick<GlobalSettings, 'nativeChatCiResultLines' | 'nativeChatLinkBareGitHubReferences'>
   updateSettings?: (
     updates: Partial<GlobalSettings>,

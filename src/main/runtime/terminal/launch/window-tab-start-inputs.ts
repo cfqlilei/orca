@@ -98,6 +98,7 @@ type StartInputParams = {
   launchSessionOptions?: unknown
   startupAgent?: TuiAgent
   agentArgs?: string | null
+  presetId?: string
   launchPreferences?: TerminalCreateOptions['launchPreferences']
   startupPrompt?: string
   startupPromptDelivery?: 'auto-submit' | 'draft'
@@ -125,6 +126,7 @@ export function windowTabStartOptions(
   | 'telemetry'
   | 'startupAgent'
   | 'agentArgs'
+  | 'presetId'
   | 'launchPreferences'
   | 'startupPrompt'
   | 'startupPromptDelivery'
@@ -138,6 +140,7 @@ export function windowTabStartOptions(
     ...windowCommandSessionOptions(params),
     ...(params.startupAgent ? { startupAgent: params.startupAgent } : {}),
     ...(params.agentArgs !== undefined ? { agentArgs: params.agentArgs } : {}),
+    ...(params.presetId ? { presetId: params.presetId } : {}),
     ...(params.launchPreferences ? { launchPreferences: params.launchPreferences } : {}),
     ...(params.startupPrompt !== undefined ? { startupPrompt: params.startupPrompt } : {}),
     // As createAgentSession plans it: the prompt rides the launch line at any size.

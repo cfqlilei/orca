@@ -182,6 +182,7 @@ export function useHostAgentMenuSettings(
     return [
       preferences.defaultTuiAgent,
       preferences.disabledTuiAgents,
+      preferences.agentLaunchPresets,
       preferences.agentLaunchChoices,
       preferences.agentDefaultArgs,
       preferences.agentPermissionDefault,
@@ -193,6 +194,7 @@ export function useHostAgentMenuSettings(
   const [
     defaultTuiAgent,
     disabledTuiAgents,
+    agentLaunchPresets,
     agentLaunchChoices,
     agentDefaultArgs,
     agentPermissionDefault,
@@ -217,6 +219,7 @@ export function useHostAgentMenuSettings(
       ...desktopSettings,
       defaultTuiAgent,
       disabledTuiAgents,
+      agentLaunchPresets,
       agentLaunchChoices,
       agentDefaultArgs,
       agentPermissionDefault,

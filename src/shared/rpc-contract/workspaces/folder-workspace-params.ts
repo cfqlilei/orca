@@ -28,6 +28,7 @@ export const FolderWorkspaceHookCreateShape = {
   startupPrompt: OptionalString,
   startupDraft: OptionalString,
   startupAgentArgs: lazyZodSchema(() => AgentArgs.optional()),
+  startupPresetId: lazyZodSchema(() => z.string().min(1).optional()),
   startupSessionOptions: lazyZodSchema(() => z.record(z.string(), z.string()).optional()),
   startupLaunchPreferences: lazyZodSchema(() => LaunchPreferences.optional()),
   launchSource: lazyZodSchema(() => LaunchSourceParam.optional())

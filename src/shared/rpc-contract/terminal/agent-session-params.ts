@@ -225,6 +225,7 @@ export const CreateAgentSessionParams: z.ZodType<RuntimeCreateAgentSessionReques
           .optional(),
         promptDelivery: PromptDelivery.optional(),
         agentArgs: AgentArgs.optional(),
+        presetId: z.string().min(1).optional(),
         sessionOptions: z.record(z.string(), z.string()).optional(),
         extraAgentArgs: z.string().optional(),
         launchPreferences: LaunchPreferences.optional(),

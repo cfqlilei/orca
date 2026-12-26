@@ -104,7 +104,8 @@ export function AgentSessionContinuationDialog({
   const observation = useAgentMenuObservation(
     workspace ? { workspace, launchCwd: request?.initialCwd } : null,
     open && Boolean(request),
-    detectionTarget
+    detectionTarget,
+    { terminalOffered: true }
   )
   const agentPreferences = useComposerAgentPreferences(observation, settings)
   const disabledAgents = agentPreferences.disabledTuiAgents ?? EMPTY_DISABLED_AGENTS
@@ -135,7 +136,7 @@ export function AgentSessionContinuationDialog({
     .filter(
       (agent) =>
         offered.includes(agent) &&
-        rows.some((row) => row.agent === agent && row.kind !== 'chat-unavailable')
+        rows.some((row) => !row.presetId && row.agent === agent && row.kind !== 'chat-unavailable')
     )
   // Why: the explanation must read the same host rows the picker shows, before the family filter.
   const openableRows =
@@ -170,15 +171,24 @@ export function AgentSessionContinuationDialog({
   }, [open, request])
 
   const draftScope = useAgentPickerDraftScope(request)
-  const currentPick = pick?.request === request && pickable.includes(pick.agent) ? pick : null
-  const selectedAgent =
-    currentPick?.agent ??
-    chooseInitialContinuationAgent({
-      availableAgents: pickable,
-      automaticAgents: pickable.filter((agent) => detectedIds?.includes(agent)),
-      sourceAgent: request?.avoidSourceAgent ? null : (request?.source.sourceAgent ?? null),
-      defaultAgent: agentPreferences.defaultTuiAgent
-    })
+  // 已选配置失效时要求重新选择，不能把交接内容送给同一 CLI 的其他模型。
+  const currentPick =
+    pick?.request === request && (pick.draft?.presetId || pickable.includes(pick.agent))
+      ? pick
+      : null
+  const presetId = currentPick?.draft?.presetId
+  const missingPreset =
+    presetId && !rows.some((row) => row.presetId === presetId && row.agent === currentPick?.agent)
+  const selectedAgent = missingPreset
+    ? null
+    : currentPick
+      ? currentPick.agent
+      : chooseInitialContinuationAgent({
+          availableAgents: pickable,
+          automaticAgents: pickable.filter((agent) => detectedIds?.includes(agent)),
+          sourceAgent: request?.avoidSourceAgent ? null : (request?.source.sourceAgent ?? null),
+          defaultAgent: agentPreferences.defaultTuiAgent
+        })
   const selection = observation.selectionFor(selectedAgent, currentPick?.surface)
 
   useEffect(() => {

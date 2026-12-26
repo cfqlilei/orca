@@ -24,6 +24,7 @@ import {
   type WorktreeCreateAgentLaunch
 } from '../../session/agent-launch/agent-launch-request'
 import { isAgentLaunchReplayUnsupportedRefusal } from '../../../../src/shared/agent-launch/contracts/agent-launch-replay-refusal'
+import { AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE } from '../../session/agent-launch/mobile-existing-agent-launch'
 import { structuredSessionOperationId } from '../../session/native-chat/agent-session/structured-session-operation-id'
 import { RETRY_NOT_REPLAYABLE_CODE } from '../../../../src/shared/orchestration/orchestration-retry-request-id'
 import {
@@ -87,6 +88,10 @@ export async function createWorktreeWithNameRetry(
   const worktreeCreateIdempotency = await args.worktreeCreateIdempotency
   // Fix the launch route before creating so collision retries cannot change methods.
   let launch = await resolveAgentLaunchRoute(args.agentLaunch, args.approvedSetupHash)
+  // 旧的创建接口不能携带配置标识，避免错误启动基础智能体。
+  if (args.agentLaunch?.presetId && !launch) {
+    return { error: AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE }
+  }
   const maxAttempts = args.maxAttempts ?? CLIENT_WORKTREE_CREATE_MAX_ATTEMPTS
   const mintMutationId = args.mintMutationId ?? defaultWorktreeCreateMutationId
   const mintLaunchOperationId = args.mintLaunchOperationId ?? structuredSessionOperationId
@@ -121,6 +126,7 @@ export async function createWorktreeWithNameRetry(
       client,
       launch?.agent ?? null,
       launch?.prompt,
+      args.agentLaunch?.presetId,
       launchOperationId,
       params,
       worktreeCreateIdempotency
@@ -130,6 +136,7 @@ export async function createWorktreeWithNameRetry(
     if (
       !response.ok &&
       !sent.replayed &&
+      !args.agentLaunch?.presetId &&
       launch &&
       (launchOperationId
         ? isAgentLaunchReplayUnsupportedRefusal(response.error)
@@ -140,6 +147,7 @@ export async function createWorktreeWithNameRetry(
       const fallback = await sendWorktreeCreateResilient(
         client,
         null,
+        undefined,
         undefined,
         null,
         params,
@@ -266,6 +274,7 @@ function sendWorktreeCreateResilient(
   client: RpcClient,
   launchAgent: TuiAgent | null,
   launchPrompt: AgentLaunchPrompt | undefined,
+  presetId: string | undefined,
   launchOperationId: string | null,
   params: WorkspaceCreateParams,
   worktreeCreateIdempotency: WorktreeCreateIdempotencySupport | false
@@ -286,14 +295,20 @@ function sendWorktreeCreateResilient(
           ? agentLaunchReplayRun.request(
               client,
               {
-                ...agentLaunchCreateParams(launchAgent, params, null, launchPrompt),
+                ...agentLaunchCreateParams(launchAgent, params, null, launchPrompt, presetId),
                 operationId: launchOperationId
               },
               { timeoutMs: WORKTREE_CREATE_TIMEOUT_MS }
             )
           : agentLaunchRun.request(
               client,
-              agentLaunchCreateParams(launchAgent, params, launchOperationId, launchPrompt),
+              agentLaunchCreateParams(
+                launchAgent,
+                params,
+                launchOperationId,
+                launchPrompt,
+                presetId
+              ),
               { timeoutMs: WORKTREE_CREATE_TIMEOUT_MS }
             )
         : worktreeCreateRun.request(

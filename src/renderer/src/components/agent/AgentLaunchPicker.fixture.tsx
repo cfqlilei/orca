@@ -6,9 +6,15 @@ import {
   DropdownMenuTrigger
 } from '@/components/ui/dropdown-menu'
 import { defineFixture } from '../../component-fixtures/component-fixture'
+import {
+  entry,
+  menuModel,
+  openDropdown,
+  settle,
+  waitForLauncherElement
+} from './agent-launch-picker-fixture-model'
 import { AgentLaunchPicker } from './AgentLaunchPicker'
 import { AgentLaunchPickerMenu } from './AgentLaunchPickerMenu'
-import type { NewTabAgentMenuModel } from '@/lib/agent-session/launch/new-tab/new-tab-agent-menu-model'
 import type {
   AgentPickerDraft,
   AgentPickerEntry
@@ -33,31 +39,6 @@ function model(
   extra: Partial<AgentSessionModelOption> = {}
 ): AgentSessionModelOption {
   return { id, label, isDefault: false, efforts, defaultEffort: 'medium', ...extra }
-}
-
-function entry(
-  agent: TuiAgent,
-  label: string,
-  surfaces: AgentPickerEntry['surfaces'],
-  models: AgentSessionModelOption[] = []
-): AgentPickerEntry {
-  return {
-    agent,
-    label,
-    rows: [
-      surfaces.includes('terminal')
-        ? { kind: 'cli', agent, ...(surfaces.includes('chat') ? { chat: true as const } : {}) }
-        : { kind: 'chat-unavailable', agent, reason: 'not-installed' }
-    ],
-    surfaces,
-    defaultSurface: 'terminal',
-    terminal: {},
-    structured: {},
-    catalog: models.length
-      ? { origin: 'probe', fetchedAt: 1, listingNamesConfiguredModel: true, models }
-      : { origin: 'unknown' },
-    catalogRead: 'settled'
-  }
 }
 
 const claudeModels = [
@@ -92,21 +73,6 @@ const ENTRIES: AgentPickerEntry[] = [
   entry('opencode', 'OpenCode', []),
   entry('gemini', 'Gemini', ['terminal'])
 ]
-
-function menuModel(entries: AgentPickerEntry[]): NewTabAgentMenuModel {
-  return {
-    state: 'settled',
-    rows: entries.flatMap((row) => row.rows),
-    detection: {
-      detectedIds: entries.map((row) => row.agent),
-      isLoading: false,
-      isRefreshing: false,
-      detectionFailed: false,
-      needsServerUpdate: false,
-      refresh: async () => entries.map((row) => row.agent)
-    }
-  }
-}
 
 const MODEL = menuModel(ENTRIES)
 
@@ -146,25 +112,8 @@ function HandOffField({ entries = ENTRIES }: { entries?: AgentPickerEntry[] }): 
   )
 }
 
-const settle = () => new Promise((resolve) => setTimeout(resolve, 200))
 const click = (selector: string) => document.querySelector<HTMLElement>(selector)?.click()
-const waitForLauncherElement = async (selector: string) => {
-  for (let i = 0; i < 50; i++) {
-    const element = document.querySelector<HTMLElement>(selector)
-    if (element) {
-      return element
-    }
-    await settle()
-  }
-  throw new Error(`Launcher fixture timed out waiting for ${selector}`)
-}
 const composerLoaded = () => waitForLauncherElement('[data-agent-launch-card] [contenteditable]')
-const openDropdown = async () => {
-  const trigger = document.querySelector<HTMLElement>('[data-agent-launch-picker-trigger]')
-  trigger?.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, button: 0 }))
-  await settle()
-}
-
 export const dropdownClaude = defineFixture({
   width: 460,
   render: () => <HandOffField />,

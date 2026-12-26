@@ -3,7 +3,7 @@ import {
   createdWorkspaceWarning,
   type CreatedWorkspaceWarning
 } from '../../../host-new-worktree-session-route'
-import type { TuiAgent } from '../../../../../src/shared/agent-launch/catalog/tui-agent'
+import type { NewWorktreeAgentOption } from '../runtime/new-worktree-agent-selection'
 import {
   getRepoExecutionHostId,
   LOCAL_EXECUTION_HOST_ID,
@@ -110,7 +110,7 @@ export function groupRunTarget(
 export function useGroupWorkspaceCreate(args: {
   group: HostProjectGroup | null
   name: string
-  agent: TuiAgent | '__blank__'
+  agent: NewWorktreeAgentOption
   setError: (error: string) => void
   onCreated: (
     worktreeId: string,
@@ -133,7 +133,8 @@ export function useGroupWorkspaceCreate(args: {
         client: group.host.client,
         projectGroupId: group.group.id,
         name: args.name.trim(),
-        agent: args.agent === '__blank__' ? null : args.agent
+        presetId: args.agent.presetId,
+        agent: args.agent.id === '__blank__' ? null : args.agent.id
       })
       if ('error' in result) {
         triggerError()

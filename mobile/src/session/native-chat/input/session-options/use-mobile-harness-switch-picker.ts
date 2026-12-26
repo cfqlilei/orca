@@ -239,7 +239,7 @@ export function useMobileHarnessSwitchPicker(args: {
         settings.data.settings,
         detection.data.detectedAgents
       )) {
-        if (chatAgents.has(opt.agent)) {
+        if (!opt.presetId && chatAgents.has(opt.agent)) {
           add(opt.agent, opt.label)
         }
       }

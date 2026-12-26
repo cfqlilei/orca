@@ -18,6 +18,8 @@ export type NewTabAgentMenuModel =
       /** The default these rows were ordered by, so the new-agent badge marks the same agent. */
       defaultTuiAgent?: GlobalSettings['defaultTuiAgent']
       terminalPending?: boolean
+      /** 仅提供终端启动的菜单应用启动配置。 */
+      terminalOffered?: boolean
       pickerContext?: {
         launchCwd?: string | null
         workspace: ProspectiveWorkspace
@@ -54,6 +56,8 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
     [
       a.defaultTuiAgent,
       a.terminalPending,
+      a.terminalOffered,
+      x?.settings?.agentLaunchPresets,
       x?.key,
       x?.launchCwd,
       x?.executionHostId,
@@ -78,6 +82,9 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       ...(a.detection.detectedIds ?? []),
       ...a.rows.flatMap((row) => [
         row.agent,
+        row.presetId,
+        row.presetName,
+        row.presetOrder,
         row.kind,
         row.executionHostId,
         'reason' in row ? row.reason : undefined,
@@ -87,6 +94,8 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
     [
       b.defaultTuiAgent,
       b.terminalPending,
+      b.terminalOffered,
+      y?.settings?.agentLaunchPresets,
       y?.key,
       y?.launchCwd,
       y?.executionHostId,
@@ -111,6 +120,9 @@ export function sameAgentLaunchPickerModel(a: NewTabAgentMenuModel, b: NewTabAge
       ...(b.detection.detectedIds ?? []),
       ...b.rows.flatMap((row) => [
         row.agent,
+        row.presetId,
+        row.presetName,
+        row.presetOrder,
         row.kind,
         row.executionHostId,
         'reason' in row ? row.reason : undefined,

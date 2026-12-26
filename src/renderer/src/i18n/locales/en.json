@@ -14,6 +14,8 @@
     "incomplete": "The full queue must be loaded to send all messages."
   },
   "agentLaunch": {
+    "presetsUnsupported": "This host doesn’t support custom agent launch presets.",
+    "presetUnavailable": "This host can’t start the selected agent launch preset.",
     "connectSsh": "Connect to this workspace’s SSH host, then try again.",
     "sshUnavailable": "Terminal launch is unavailable on this SSH host. Open a terminal in the workspace and start the agent there.",
     "reconnectServer": "Reconnect to this workspace’s Orca server, then try again.",
@@ -1719,6 +1721,28 @@
       }
     },
     "agents": {
+      "presets": {
+        "title": "Agent launch presets",
+        "copyName": "{{name}} copy",
+        "enableAll": "Enable all",
+        "disableAll": "Disable all",
+        "add": "Add agent",
+        "agentName": "Agent name",
+        "show": "Show",
+        "actions": "Actions",
+        "showAgent": "Show {{agent}}",
+        "edit": "Edit",
+        "deleteTitle": "Delete launch preset",
+        "editTitle": "Edit agent",
+        "deleteDescription": "Delete “{{name}}”? Running sessions won’t be affected.",
+        "description": "Launch arguments are saved separately. Changes to the base agent won’t affect this preset.",
+        "displayName": "Display name",
+        "baseAgent": "Base agent",
+        "command": "Launch command",
+        "arguments": "Launch arguments",
+        "invalidCommand": "Check the launch command and the quotes in its arguments.",
+        "skipPermissions": "This preset skips permission prompts. Use it only in trusted environments."
+      },
       "permissionsTitle": "Permissions",
       "permissionsChoiceExplanation": "Set what agents can do without asking. Override individual agents below.",
       "fullAccessTeamDisabled": "Full access is turned off by your team. Agents set to it ask for approval instead.",

@@ -61,6 +61,7 @@ export async function launchAgentInExistingWorkspace(args: {
   hostCapabilities: readonly string[] | null | undefined
   worktreeId: string
   agent: TuiAgent
+  presetId?: string
   agentArgs?: string
   surface?: 'chat' | 'terminal'
   /** The phone user's chat preference; the host still opens a chat only where one can run. */
@@ -81,6 +82,7 @@ export async function launchAgentInExistingWorkspace(args: {
   }
   const params = agentLaunchExistingParams({
     agent: args.agent,
+    presetId: args.presetId,
     agentArgs: args.agentArgs,
     ...(args.surface && args.hostCapabilities?.includes(AGENT_LAUNCH_SURFACE_RUNTIME_CAPABILITY)
       ? { surface: args.surface }

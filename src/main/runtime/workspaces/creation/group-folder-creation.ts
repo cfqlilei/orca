@@ -97,6 +97,7 @@ export class GroupFolderCreation {
             requestedAgent,
             originalAgent: inputs?.createdWithAgent ?? requestedAgent,
             agentArgs: inputs?.startupAgentArgs,
+            presetId: inputs?.startupPresetId,
             sessionOptions:
               inputs?.startupSessionOptions ??
               toAgentSessionOptions(inputs?.startupLaunchPreferences),

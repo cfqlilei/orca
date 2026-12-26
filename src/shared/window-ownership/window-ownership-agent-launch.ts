@@ -37,6 +37,7 @@ export type OwnershipWorkItemDirectLaunchPayload = {
   readonly launchOptions?: Readonly<Record<string, string>>
   readonly chatLaunchOptions?: Readonly<Record<string, string>>
   readonly agentArgs?: string | null
+  readonly presetId?: string
   readonly actionAgentArgs?: string
   readonly sessionOptions?: Readonly<Record<string, string>>
   readonly sessionOptionsYieldToAgentArgs?: true

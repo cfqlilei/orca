@@ -1,3 +1,4 @@
+import type { AgentLaunchPreset } from '../../../src/shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { DetailComment } from './mobile-tasks-provider-detail-types'
 import type { TuiAgent } from '../../../src/shared/agent-launch/catalog/tui-agent'
 import type { TaskProvider } from '../../../src/shared/work-items/task-providers'
@@ -46,6 +47,7 @@ export type TaskResumeState = {
 }
 
 export type RuntimeTaskSettings = {
+  agentLaunchPresets?: AgentLaunchPreset[]
   defaultTuiAgent?: TuiAgent | 'blank' | null
   disabledTuiAgents?: TuiAgent[]
   agentCmdOverrides?: Record<string, string>

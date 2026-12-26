@@ -15,6 +15,7 @@ export type AgentLaunchPickerPopupBodyProps = {
   /** Agent-only picks while the host resolves launch options. */
   pendingEntries?: DropdownProps['entries']
   pending: boolean
+  setupDisabled: boolean
   agent: DropdownProps['agent']
   value: DropdownProps['value']
   draftForEntry: DropdownProps['draftForEntry']
@@ -100,7 +101,7 @@ export default function AgentLaunchPickerPopupBody(
       draftForEntry={draftForEntry}
       mode="select"
       disabled={disabled}
-      setupDisabled
+      setupDisabled={props.setupDisabled}
       onSelectAgent={props.onSelectAgent}
       defaultAgent={defaultAgent}
       onSetDefault={props.pending ? undefined : props.onSetDefault}

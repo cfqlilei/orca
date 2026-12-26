@@ -45,6 +45,7 @@ export class WorktreeStartupPlans {
     inputs?: {
       createdWithAgent?: TuiAgent
       startupAgentArgs?: string | null
+      startupPresetId?: string
       startupSessionOptions?: Parameters<typeof buildWorktreeStartupForDraft>[0]['sessionOptions']
       startupLaunchPreferences?: AgentLaunchPreferences
     }
@@ -58,6 +59,7 @@ export class WorktreeStartupPlans {
       draft,
       originalAgent: inputs?.createdWithAgent ?? requestedAgent,
       agentArgs: inputs?.startupAgentArgs,
+      presetId: inputs?.startupPresetId,
       sessionOptions:
         inputs?.startupSessionOptions ?? toAgentSessionOptions(inputs?.startupLaunchPreferences),
       ...(requestedAgent ? { requestedAgent } : {}),
@@ -74,6 +76,7 @@ export class WorktreeStartupPlans {
     launchPreferences?: AgentLaunchPreferences,
     launchInputs?: {
       agentArgs?: string | null
+      presetId?: string
       sessionOptions?: Parameters<typeof buildWorktreeStartupForAgent>[0]['sessionOptions']
       extraAgentArgs?: string
       suppressStartupUpdatePrompt?: boolean

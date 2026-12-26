@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { isRuntimeCompatBlockError } from '@/runtime/rpc/compatibility/runtime-protocol-compat'
 import { callRuntimeRpc } from '@/runtime/rpc/calls/runtime-rpc-call'
 import { runtimeEnvironmentSupportsCapability } from '@/runtime/rpc/compatibility/runtime-capability-proof'
@@ -58,6 +59,15 @@ export async function createWorktreeOnRuntimeHost(
         throw error
       }
     }
+  }
+  // 配对宿主只公开配置目录，客户端无法还原宿主启动命令。
+  if (creationLaunch?.inputs?.presetId) {
+    throw new Error(
+      translate(
+        'agentLaunch.presetUnavailable',
+        'This host can’t start the selected agent launch preset.'
+      )
+    )
   }
   if (request.options?.legacyStartup) {
     const startup = request.options.legacyStartup()

@@ -45,6 +45,7 @@ type LaunchAgentSessionContinuationArgs = {
   sessionOptions?: Readonly<Record<string, string>>
   chatSessionOptions?: Readonly<Record<string, string>>
   agentArgs?: string | null
+  presetId?: string
   replacedSessionId?: string
 }
 
@@ -129,6 +130,7 @@ export async function launchAgentSessionContinuation({
   sessionOptions,
   chatSessionOptions,
   agentArgs,
+  presetId,
   replacedSessionId
 }: LaunchAgentSessionContinuationArgs): Promise<boolean> {
   const label = getAgentLabel(agent)
@@ -140,6 +142,7 @@ export async function launchAgentSessionContinuation({
     ...(sessionOptions ? { sessionOptions: { ...sessionOptions } } : {}),
     ...(chatSessionOptions !== undefined ? { chatSessionOptions: { ...chatSessionOptions } } : {}),
     ...(agentArgs !== undefined ? { agentArgs } : {}),
+    ...(presetId ? { presetId } : {}),
     ...(groupId ? { groupId } : {}),
     prompt,
     // A chat the host declines reopens as a terminal with these arguments, so they keep its delivery.

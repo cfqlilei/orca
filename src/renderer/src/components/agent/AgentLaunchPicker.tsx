@@ -228,7 +228,9 @@ export const AgentLaunchPicker = memo(
       [onPick]
     )
     const listsOnlyWhileOpen = !LaunchDefaultsFields && !suppliedEntries
-    const entry = entries.find((entry) => entry.agent === agent)
+    const entry = entries.find(
+      (entry) => entry.agent === agent && entry.presetId === value?.presetId
+    )
     const draft = entry
       ? ((value?.agent === entry.agent ? value : undefined) ??
         draftForEntry?.(entry) ??
@@ -236,10 +238,9 @@ export const AgentLaunchPicker = memo(
       : undefined
     // Why keyed on the draft's content and UI language: forms re-derive an equal draft on every
     // render, the summary rebuilds the agent's model catalog, and its labels are translated.
+    const editable = entry && !entry.presetId && draft && !setupDisabled
     const summaryKey =
-      entry && draft && !setupDisabled && triggerLabel === undefined
-        ? JSON.stringify([languageRevision, draft])
-        : null
+      editable && triggerLabel === undefined ? JSON.stringify([languageRevision, draft]) : null
     const pickedModel = usePickedAgentModel(
       entry?.agent,
       entry?.rows[0]?.executionHostId,
@@ -258,14 +259,11 @@ export const AgentLaunchPicker = memo(
         listsOnlyWhileOpen
       ).join(' · ')
     }, [entry, summaryKey, pickedModel, defaultModelLabel, listsOnlyWhileOpen])
-    const surface =
-      entry && !setupDisabled && !selectAgentOnTab && !entry.textGeneration
-        ? cli
-          ? 'terminal'
-          : (draft?.surface ?? entry.defaultSurface)
-        : cli
-          ? 'terminal'
-          : undefined
+    const surface = cli
+      ? 'terminal'
+      : entry && !setupDisabled && !selectAgentOnTab && !entry.textGeneration
+        ? (draft?.surface ?? entry.defaultSurface)
+        : undefined
     const selectLabel = t('agentPicker.select', 'Select agent')
     // A form field shows the surface at its right edge, so the agent name stays plain.
     const surfaceAside = inline || triggerLabel !== undefined || !agent ? undefined : surface
@@ -278,7 +276,7 @@ export const AgentLaunchPicker = memo(
             ? `${entry?.label ?? getAgentLabel(agent)} ${t('agentPicker.chatTag', '(Chat)')}`
             : (entry?.label ?? getAgentLabel(agent))
       : (emptyLabel ?? selectLabel)
-    const shownLabel = triggerLabel ?? agentLabel
+    const shownLabel = entry?.presetId ? entry.label : (triggerLabel ?? agentLabel)
     const triggerName =
       shownLabel === selectLabel
         ? selectLabel
@@ -290,7 +288,8 @@ export const AgentLaunchPicker = memo(
     const zeroReady =
       menu !== 'pending' && isAgentMenuZeroReady(model) && !(searchable && initialQuery.trim())
     const settled = model.state === 'settled'
-    const tabbed = settled && !setupDisabled && !zeroReady
+    const tabbed =
+      settled && !setupDisabled && !zeroReady && !entries.some((entry) => entry.presetId)
     const blankTerminal: AgentPickerChoice | null = onSelectBlankTerminal
       ? {
           id: 'blank',
@@ -382,6 +381,7 @@ export const AgentLaunchPicker = memo(
                   entries={entries}
                   pendingEntries={pendingEntries}
                   pending={Boolean(getPendingEntries)}
+                  setupDisabled={setupDisabled}
                   agent={agent}
                   value={value}
                   draftForEntry={draftForEntry}
@@ -409,7 +409,7 @@ export const AgentLaunchPicker = memo(
             )}
           </DropdownMenuContent>
         </DropdownMenu>
-        {LaunchDefaultsFields && entry && draft && !setupDisabled && !entry.textGeneration
+        {LaunchDefaultsFields && editable && !entry.textGeneration
           ? portalOrInline(
               <LaunchDefaultsFields
                 entry={entry}

@@ -32,6 +32,7 @@ const tolerantTabLayoutId = lazyZodSchema(() =>
 export const AgentLaunch = lazyZodSchema(() =>
   z.object({
     agent: LaunchAgent,
+    presetId: z.string().min(1).optional(),
     /** Caller-minted retry identity; optional forever for shipped clients. Never mint after an ambiguous launch:
      * a fresh ID on retry would create another operation instead of replaying. */
     operationId: z

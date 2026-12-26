@@ -22,6 +22,7 @@ import {
 } from '../tabs/pending-session-selection'
 
 export type NewTabAgentLaunchOptions = MobileQuickCommandLaunch['options'] & {
+  presetId?: string
   onPromptSent?: () => void
   /** Show the tab as a terminal even when the agent it runs would open as a chat. */
   terminalView?: boolean
@@ -79,6 +80,7 @@ export async function launchNewTabAgentThroughHost(args: {
     hostCapabilities: args.hostCapabilities,
     worktreeId: args.worktreeId,
     agent: args.agent,
+    presetId: options?.presetId,
     surface: options?.chatOnly ? 'chat' : undefined,
     nativeChatDefault: args.nativeChatDefault,
     reservation,
@@ -92,7 +94,7 @@ export async function launchNewTabAgentThroughHost(args: {
   })
   if (launched.kind === 'unsupported') {
     pendingSelectionRef.current = withoutUnansweredLaunch(pendingSelectionRef.current, args.lock)
-    if (options?.chatOnly) {
+    if (options?.chatOnly || options?.presetId) {
       args.reportCreateFailure(AGENT_LAUNCH_UPDATE_REQUIRED_MESSAGE)
       return true
     }

@@ -117,7 +117,9 @@ export const AgentPickerMenuRow = memo(function AgentPickerMenuRow({
   const reasonId = useId()
   const unavailable = entry.rows.find((row) => row.kind === 'chat-unavailable')
   const setDefault =
-    onSetDefault && entry.surfaces.length ? () => onSetDefault(entry.agent) : undefined
+    !entry.presetId && onSetDefault && entry.surfaces.length
+      ? () => onSetDefault(entry.agent)
+      : undefined
   // Why: a launch chord never opens a chat that installs the agent first, so it can't sit beside that row.
   const shortcutFor = (shown: AgentPickerSurface): string | undefined =>
     shortcut && agentPickerSurfaceReady(entry, shown) ? shortcut : undefined
@@ -134,7 +136,10 @@ export const AgentPickerMenuRow = memo(function AgentPickerMenuRow({
           onSelect={(event) => {
             onSelectAgent?.(entry.agent)
             if (
-              runLaunch(pickerLaunchRow(entry, selected?.surface ?? entry.defaultSurface)) === false
+              (entry.presetId
+                ? runLaunch(entry.rows[0], agentPickerDraft(entry), entry)
+                : runLaunch(pickerLaunchRow(entry, selected?.surface ?? entry.defaultSurface))) ===
+              false
             ) {
               event.preventDefault()
             }

@@ -1,3 +1,4 @@
+import { requireAgentLaunchPreset } from '../../../../../shared/agent-launch/choices/agent-launch-presets'
 import { decideAgentLaunchIntentMode } from '../../../../agent-launch/agent-launch-intent-mode'
 /** Resolve selectors and validate terminal reuse without creating a surface. */
 
@@ -43,9 +44,24 @@ async function agentLaunchIntent(
   publishedPaneKey: string | undefined
 ): Promise<ResolvedAgentLaunchIntent> {
   const paneKey = publishedPaneKey ?? params.paneKey
+  // 创建工作区前校验配置，避免实时默认模型与预设同时生效。
+  if (params.presetId) {
+    requireAgentLaunchPreset(runtime.requireStore().getSettings(), params.agent, params.presetId)
+    if (params.reuseTerminal) {
+      throw new Error('A launch preset requires a new terminal.')
+    }
+    params = {
+      ...params,
+      surface: 'terminal',
+      agentArgs: undefined,
+      sessionOptions: undefined,
+      chatOptions: undefined
+    }
+  }
   return {
     agent: params.agent,
     target: await agentLaunchTarget(params, runtime),
+    ...(params.presetId ? { presetId: params.presetId } : {}),
     ...(params.prompt ? { prompt: params.prompt } : {}),
     ...(params.sessionOptions ? { sessionOptions: params.sessionOptions } : {}),
     ...(params.chatOptions ? { chatOptions: params.chatOptions } : {}),

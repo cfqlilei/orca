@@ -1,14 +1,17 @@
+import { mobileAgentCatalog } from '../../agents/mobile-agent-catalog'
+import type { AgentLaunchPreset } from '../../../../src/shared/agent-launch/choices/agent-launch-preset-catalog'
 import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
 import { listedAgentIds } from '../../../../src/shared/agent-launch/picker/agent-launch-picker-listing'
-import { TUI_AGENT_DISPLAY_NAMES as MOBILE_TUI_AGENT_LABELS } from '../../../../src/shared/agent-launch/catalog/tui-agent-display-names'
 
 export type MobileNewTabAgentSettings = {
   defaultTuiAgent?: TuiAgent | 'blank' | null
   disabledTuiAgents?: unknown
+  agentLaunchPresets?: AgentLaunchPreset[]
 }
 
 export type MobileNewTabAgentOption = {
   agent: TuiAgent
+  presetId?: string
   label: string
   /** The host can't run this agent as a chat. */
   cliOnly?: boolean
@@ -20,22 +23,7 @@ export type MobileNewTabAgentOption = {
   terminalView?: boolean
 }
 
-export function orderMobileNewTabAgents(
-  defaultAgent: TuiAgent | 'blank' | null | undefined,
-  detectedAgents: Iterable<unknown>,
-  disabledAgents?: unknown
-): TuiAgent[] {
-  const enabledDetected = listedAgentIds({
-    detected: detectedAgents,
-    disabled: disabledAgents
-  })
-
-  if (defaultAgent && defaultAgent !== 'blank' && enabledDetected.includes(defaultAgent)) {
-    return [defaultAgent, ...enabledDetected.filter((agent) => agent !== defaultAgent)]
-  }
-  return enabledDetected
-}
-
+/** 仅按检测结果筛选，顺序以宿主配置为准。 */
 export function buildMobileNewTabAgentOptions(
   settings: MobileNewTabAgentSettings | null | undefined,
   detectedAgentIds: Iterable<unknown> | null
@@ -43,12 +31,15 @@ export function buildMobileNewTabAgentOptions(
   if (!detectedAgentIds) {
     return []
   }
-  return orderMobileNewTabAgents(
-    settings?.defaultTuiAgent,
-    detectedAgentIds,
-    settings?.disabledTuiAgents
-  ).map((agent) => ({
-    agent,
-    label: MOBILE_TUI_AGENT_LABELS[agent]
-  }))
+  const enabled = listedAgentIds({
+    detected: detectedAgentIds,
+    disabled: settings?.disabledTuiAgents
+  })
+  return mobileAgentCatalog(settings?.agentLaunchPresets)
+    .filter(({ id }) => enabled.includes(id))
+    .map(({ id: agent, label, presetId }) => ({
+      agent,
+      label,
+      ...(presetId ? { presetId } : {})
+    }))
 }

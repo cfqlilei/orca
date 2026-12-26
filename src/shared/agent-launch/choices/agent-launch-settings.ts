@@ -1,3 +1,4 @@
+import { agentLaunchPresetDirectory } from './agent-launch-preset-catalog'
 import { resolveLocalWindowsAgentStartupShell } from '../../shell/launch/windows-terminal-shell'
 import { resolveStartupShell } from '../startup/tui-agent-startup-shell'
 import { agentPermissionHostPlatform } from '../permissions/agent-permission-env'
@@ -48,6 +49,7 @@ export type AgentLaunchSettingsSource = Partial<
     | 'newWorkspaceSetupOnly'
     | 'disabledTuiAgents'
     | 'agentCmdOverrides'
+    | 'agentLaunchPresets'
     | 'agentLaunchChoices'
     | 'agentDefaultArgs'
     | 'agentDefaultEnv'
@@ -59,6 +61,7 @@ export type AgentLaunchSettingsSource = Partial<
 >
 
 export type AgentLaunchSettings = {
+  agentLaunchPresets?: GlobalSettings['agentLaunchPresets']
   defaultTuiAgent: GlobalSettings['defaultTuiAgent']
   newWorkspaceSetupOnly?: boolean
   disabledTuiAgents: TuiAgent[]
@@ -124,6 +127,7 @@ export function projectAgentLaunchSettings(
   const composed = composeAgentLaunchProfile(settings, hostPlatform)
   const permissionMode = resolveAgentPermissionModeSummary(composed)
   return {
+    agentLaunchPresets: agentLaunchPresetDirectory(settings.agentLaunchPresets),
     defaultTuiAgent: settings.defaultTuiAgent ?? null,
     newWorkspaceSetupOnly: false,
     disabledTuiAgents: normalizeDisabledTuiAgents(settings.disabledTuiAgents),

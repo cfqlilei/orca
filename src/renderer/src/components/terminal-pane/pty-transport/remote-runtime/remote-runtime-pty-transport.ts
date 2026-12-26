@@ -1,3 +1,4 @@
+import { translate } from '@/i18n/i18n'
 import { forgetHostSleptTerminal, isHostSleptTerminal } from './attachment/host-slept-terminals'
 import type { TerminalOutputCadence } from '../../../../../../shared/terminal/stream/terminal-multiplex-flow-control'
 import { lastVerifiedRuntimeStatus } from '../../../../../../shared/remote-runtime/host-status/runtime-host-status'
@@ -3968,6 +3969,14 @@ export function createRemoteRuntimePtyTransport(
             )
           : undefined
       const legacyCreate = async (epoch = connectLifecycleEpoch) => {
+        if (freshLaunch?.presetId) {
+          throw new Error(
+            translate(
+              'agentLaunch.presetsUnsupported',
+              'This host doesn’t support custom agent launch presets.'
+            )
+          )
+        }
         const fallback = freshLaunch?.legacy?.()
         const plan = fallback?.startupPlan
         if (plan && freshLaunch?.recovery) {
@@ -4074,6 +4083,7 @@ export function createRemoteRuntimePtyTransport(
                       ...(composed
                         ? {
                             ...agentSessionCreateRequest({
+                              presetId: freshLaunch?.presetId,
                               worktreeId,
                               agent: launchAgentToSend!,
                               ...composed,

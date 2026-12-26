@@ -13,6 +13,7 @@ import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/t
 import type { SessionOptionValue } from '../../../../../../shared/native-chat/input/native-chat-session-options'
 
 export type HostAgentLaunchArgs = {
+  presetId?: string
   agent: TuiAgent
   worktreeId: string
   groupId?: string
@@ -44,6 +45,7 @@ function stringSessionOptions(options: Record<string, SessionOptionValue> | unde
 function launchParams(args: HostAgentLaunchArgs) {
   return {
     agent: args.agent,
+    ...(args.presetId ? { presetId: args.presetId } : {}),
     target: { kind: 'existing' as const, worktree: `id:${args.worktreeId}` },
     ...(args.agentArgs !== undefined ? { agentArgs: args.agentArgs } : {}),
     ...(args.cwd ? { cwd: args.cwd } : {}),

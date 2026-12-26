@@ -1,5 +1,4 @@
 import type { ThreadRowDisplay } from './thread-row-display'
-import type { AgentLaunchChoices } from '../agent-launch/choices/agent-launch-choices'
 import type { TelemetrySettings } from '../telemetry/telemetry-settings-types'
 import type { BrowserProfileScope } from '../browser/profiles/browser-profile-scope'
 import type { GlobalSettingsBase } from './global-settings-base'
@@ -387,9 +386,6 @@ export type GlobalSettings = GlobalSettingsBase & {
     /** Per-WSL-distro absolute Linux path; missing distro falls back to <wslHome>/.codex. */
     wsl?: Record<string, string>
   }
-  /** Per-agent default CLI arguments appended after the binary/path and before prompts. */
-  agentDefaultArgs?: Partial<Record<TuiAgent, string>>
-  agentLaunchChoices?: AgentLaunchChoices
   /** Per-agent launch environment defaults used when yolo mode is exposed as env. */
   agentDefaultEnv?: Partial<Record<TuiAgent, Record<string, string>>>
   /** One-shot guard for adding yolo-mode default args to untouched agent launch profiles. */

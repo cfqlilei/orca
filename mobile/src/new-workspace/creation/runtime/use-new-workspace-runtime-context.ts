@@ -1,4 +1,4 @@
-import { optionalSettingsRead } from '../../../settings/mobile-settings-read-operations'
+import { workspaceAgentSettings } from './workspace-agent-settings'
 import { useCallback, useEffect, useState } from 'react'
 import type { PersistedTrustedOrcaHooks } from '../../../../../src/shared/workspace-setup/orca-yaml-hook-types'
 import type { RpcAcceptedResult } from '../../../transport/rpc/rpc-accepted-result'
@@ -126,25 +126,18 @@ export function useNewWorkspaceRuntimeContext(
       const defaultHostReadToken =
         !serverId && hostId ? beginDefaultWorktreeHostRead(hostId) : undefined
       // Publish an accepted defaultWorktreeHostId as soon as settings settles while keeping runtimeSettings batched with UI state.
-      const settingsPromise = optionalSettingsRead
-        .request(client)
-        .then((reply) => {
-          const settingsResult = optionalSettingsRead.interpret(reply)
-          const value = settingsResult.accepted
-            ? // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: Preserve the established response shape at this boundary.
-              (settingsResult.value as NewWorktreeRuntimeSettings & {
-                visibleTaskProviders?: unknown
-              })
-            : null
+      const settingsPromise = workspaceAgentSettings(client, 'open')
+        .then((settingsResult) => {
+          const value = settingsResult?.value
           // Refresh the per-host cache from an accepted desktop reply even if repoServer switched mid-open.
-          if (!serverId && hostId && settingsResult.accepted) {
+          if (!serverId && hostId && settingsResult) {
             writeCachedDefaultWorktreeHost(
               hostId,
               value?.defaultWorktreeHostId ?? null,
               defaultHostReadToken
             )
           }
-          if (!stale && !serverId && !hostId && settingsResult.accepted) {
+          if (!stale && !serverId && !hostId && settingsResult) {
             publish({
               defaultWorktreeHostId: value?.defaultWorktreeHostId ?? null,
               defaultWorktreeHostAccepted: true

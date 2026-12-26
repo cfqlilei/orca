@@ -177,7 +177,7 @@ export function EntryActionRow({
   )
 
   const row =
-    agentOption && setupEntry && onUseAgent ? (
+    agentOption && setupEntry && !agentOption.row?.presetId && onUseAgent ? (
       // Why: the portaled panel is a React child here, so moves inside it keep this row's setup open.
       <div role="none" onPointerMove={onHover}>
         <AgentLaunchSetupButton

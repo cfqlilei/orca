@@ -269,6 +269,9 @@ export function buildRuntimeWorktreeCreateParams(
                 startupDraft: creationAgentLaunch.draft
               }
             : buildHostAgentLaunchParams(creationAgentLaunch)),
+          ...(creationAgentLaunch.inputs?.presetId
+            ? { startupPresetId: creationAgentLaunch.inputs.presetId }
+            : {}),
           ...(creationAgentLaunch.inputs?.agentArgs !== undefined
             ? { startupAgentArgs: creationAgentLaunch.inputs.agentArgs }
             : {}),

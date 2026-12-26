@@ -84,7 +84,7 @@ export function useTabAgentMenuLaunch({
       }
       const { agent } = row
       const entry = getCatalogEntry(agent)
-      const label = entry?.label ?? agent
+      const label = row.presetName ?? entry?.label ?? agent
       const result = launchAgentInNewTabWithOutcome({
         requestId: createNonSecureContextUuid(),
         focusIntent: captureNativeChatComposerFocusIntent(),
@@ -95,6 +95,7 @@ export function useTabAgentMenuLaunch({
             }
           : {}),
         agent,
+        ...(row.presetId ? { presetId: row.presetId } : {}),
         ...(draft
           ? agentPickerFreshLaunchInputs(
               draft,

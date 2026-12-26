@@ -39,17 +39,16 @@ import {
   quickWorkspacePickerInputs
 } from '@/lib/workspace/creation/quick-workspace-agent-selection'
 import { structuredAgentSessionTargetForHost } from '@/runtime/native-chat/session-ownership/structured-agent-session-owner'
-import {
-  pickQuickWorkspaceAgent,
-  resolveQuickWorkspaceAgentSelection
-} from '../../../../../shared/agent-launch/catalog/quick-workspace-agent-selection'
 import { useAgentsOfferedForLaunch } from '@/lib/agent-session/launch/inventory/host-chat-program-acquisition'
 import type { TuiAgent } from '../../../../../shared/agent-launch/catalog/tui-agent'
 import { translate } from '@/i18n/i18n'
 import { useTranslate } from '@/i18n/use-translate'
 import { getFolderWorkspacePrimaryActionLabel } from '@/components/sidebar/workspace-creation/folder/folder-workspace-source-selection'
 import { useAgentMenuObservation } from '@/components/agent/launch-menu/use-new-tab-agent-menu-rows'
-import { useComposerAgentPreferences } from './use-composer-agent-preferences'
+import {
+  resolveComposerAgentSelection,
+  useComposerAgentPreferences
+} from './use-composer-agent-preferences'
 import { appStoreActions } from '@/store/actions'
 
 export default function NewWorkspaceComposerModal({
@@ -172,18 +171,10 @@ function QuickTabBody({
   const observation = useAgentMenuObservation(
     cardProps.agentRows?.target ?? null,
     Boolean(cardProps.agentRows),
-    cardProps.agentRows?.detectionTarget
+    cardProps.agentRows?.detectionTarget,
+    { terminalOffered: true }
   )
-  const { disabledTuiAgents: hostDisabled } = observation.preferences
   const agentPreferences = useComposerAgentPreferences(observation, settings)
-  // Pending discovery preserves the existing catalog fallback; current facts settle the default.
-  const preferredQuickAgent = pickQuickWorkspaceAgent(
-    agentPreferences.defaultTuiAgent,
-    cardProps.detectedAgentIds,
-    agentPreferences.disabledTuiAgents,
-    offeredAgentIds,
-    choicePending
-  )
   // Why keyed by agent: a fallback agent must not carry the pick's surface.
   const [quickAgentPick, setQuickAgentPick] = useState<
     Omit<NonNullable<ComposerModalData['recovery']>, 'note'>
@@ -192,16 +183,15 @@ function QuickTabBody({
   const pickedForTarget =
     quickAgentPick.agent === quickAgentOverride &&
     quickAgentPick.contextKey === observation.contextKey
-  // Derived, never stored: a fallback must not erase the pick.
-  const { quickAgent } = resolveQuickWorkspaceAgentSelection({
+  const { quickAgent, available } = resolveComposerAgentSelection(
+    observation,
+    agentPreferences,
     quickAgentOverride,
-    preferredQuickAgent,
-    detectedAgentIds: cardProps.detectedAgentIds,
+    cardProps.detectedAgentIds,
     offeredAgentIds,
-    keepUnavailableOverride:
-      pickedForTarget || Boolean(quickAgentOverride && choicePending(quickAgentOverride)),
-    disabledTuiAgents: hostDisabled
-  })
+    choicePending,
+    pickedForTarget
+  )
   const chipAgentIds =
     offeredAgentIds &&
     new Set([...offeredAgentIds, ...(quickAgent && choicePending(quickAgent) ? [quickAgent] : [])])
@@ -211,7 +201,10 @@ function QuickTabBody({
       : undefined
   const quickAgentSurface = quickAgentPick.agent === quickAgent ? quickAgentPick.surface : undefined
   const launchSelection = observation.selectionFor(quickAgent, quickAgentSurface)
-  const createDisabled = formDisabled || !launchSelection.ready
+  const createDisabled =
+    formDisabled ||
+    !launchSelection.ready ||
+    !available(quickAgentPick.draft?.presetId, pickerDraft?.presetId)
 
   const handleQuickAgentChange = useCallback(
     (

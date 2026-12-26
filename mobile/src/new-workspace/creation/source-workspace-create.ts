@@ -1,5 +1,3 @@
-import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-agent'
-import type { AgentLaunchPrompt } from '../../../../src/shared/agent-launch/contracts/agent-launch-intent'
 import type { RpcClient } from '../../transport/rpc/rpc-client-contract'
 import {
   resolveComposerMrBase,
@@ -22,7 +20,10 @@ import {
   type WorktreeCreateParent,
   type WorktreeCreateResult
 } from './worktree-create-retry'
-import type { WorktreeCreateAgentLaunch } from '../../session/agent-launch/agent-launch-request'
+import {
+  workspaceAgentLaunch,
+  type WorktreeCreateAgentLaunch
+} from '../../session/agent-launch/agent-launch-request'
 import { seedMobileCreatedChatDraft } from '../../session/native-chat/composer/drafts/mobile-created-chat-draft'
 import type { WorktreeCreateIdempotencyProbe } from './worktree-create-idempotency-policy'
 import { getClientWorktreeCreateCandidate } from '../../../../src/shared/new-workspace/worktree-create-retry-policy'
@@ -31,6 +32,7 @@ import type { SetupHooksCreateSource } from '../../../../src/shared/worktree/set
 // Host resolution applies agent permission flags and shell quoting.
 export type WorkspaceCreateAgentBundle = {
   choice: WorkspaceAgentChoice
+  presetId?: string
 }
 
 export type CreateWorkspaceFromComposerArgs = {
@@ -122,14 +124,6 @@ export function composerSetupHooksCreateSource(
   }
 }
 
-function resolveComposerAgentLaunch(
-  agentId: TuiAgent | undefined,
-  supported: WorktreeCreateAgentLaunch['supported'],
-  prompt?: AgentLaunchPrompt
-): WorktreeCreateAgentLaunch | undefined {
-  return agentId ? { agent: agentId, supported, ...(prompt ? { prompt } : {}) } : undefined
-}
-
 async function createWorkItemWorkspace(
   args: CreateWorkspaceFromComposerArgs & {
     selection: Extract<MobileComposerCreateSelection, { kind: 'work-item' }>
@@ -139,12 +133,12 @@ async function createWorkItemWorkspace(
   const { client, selection, targetRepoId, setupDecision, agent, workspaceName, note } = args
   const taskItem = toTaskItem(selection.item, targetRepoId)
   const { baseBranch, compareBaseRef, pushTarget, branchNameOverride } = selection
-  const createdWithAgentId = agent.choice === 'blank' ? undefined : agent.choice
   const draftUrl = taskItem.source.url?.trim() ?? ''
-  const agentLaunch = resolveComposerAgentLaunch(
-    createdWithAgentId,
+  const agentLaunch = workspaceAgentLaunch(
+    agent.choice,
     args.agentLaunchSupported,
-    draftUrl ? { text: draftUrl, delivery: 'draft' } : undefined
+    agent.presetId,
+    draftUrl
   )
   const params = buildTaskWorkspaceCreateParams({
     item: taskItem,
@@ -197,11 +191,10 @@ async function createBranchWorkspace(
     nameIsAutoManaged,
     note
   } = args
-  const createdWithAgentId = agent.choice === 'blank' ? undefined : agent.choice
-  const agentLaunch = resolveComposerAgentLaunch(createdWithAgentId, args.agentLaunchSupported)
+  const agentLaunch = workspaceAgentLaunch(agent.choice, args.agentLaunchSupported, agent.presetId)
   const manualDisplayName = nameIsAutoManaged === true ? undefined : workspaceName?.trim()
   const applyCommon = (params: WorkspaceCreateParams): WorkspaceCreateParams => {
-    Object.assign(params, startupAgentCreateFields(createdWithAgentId))
+    Object.assign(params, startupAgentCreateFields(agentLaunch?.agent))
     if (note?.trim()) {
       params.comment = note.trim()
     }
@@ -289,8 +282,7 @@ async function createNewBranchWorkspace(
     nameIsAutoManaged,
     note
   } = args
-  const createdWithAgentId = agent.choice === 'blank' ? undefined : agent.choice
-  const agentLaunch = resolveComposerAgentLaunch(createdWithAgentId, args.agentLaunchSupported)
+  const agentLaunch = workspaceAgentLaunch(agent.choice, args.agentLaunchSupported, agent.presetId)
   const manualDisplayName = nameIsAutoManaged === true ? undefined : workspaceName?.trim()
   // Preserve typed git branch names, including slashes; sanitize only the folder, and retry suffixes against the branch name.
   return createWorktreeWithNameRetry({
@@ -310,7 +302,7 @@ async function createNewBranchWorkspace(
         ...(manualDisplayName
           ? { displayName: manualDisplayName, displayNameKind: 'user' as const }
           : {}),
-        ...startupAgentCreateFields(createdWithAgentId)
+        ...startupAgentCreateFields(agentLaunch?.agent)
       }
       if (note?.trim()) {
         params.comment = note.trim()
