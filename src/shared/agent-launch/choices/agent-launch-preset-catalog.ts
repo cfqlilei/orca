@@ -11,6 +11,10 @@ export type AgentLaunchDefaults = {
   agentLaunchPresets?: AgentLaunchPreset[]
 }
 
+/** 远端编辑快照和保存请求的共同上限，包含补齐的内置项。 */
+export const HOST_AGENT_LAUNCH_PRESET_LIMIT = 1024
+export const HOST_AGENT_LAUNCH_PRESETS_CHANGED = 'agent_launch_presets_changed'
+
 const builtinAgents = listedAgentIds({ detected: Object.keys(TUI_AGENT_CONFIG) })
 
 /** 内置项使用智能体标识，自定义项用独立标识保存启动快照。 */
@@ -51,6 +55,13 @@ export function hostAgentLaunchPresets(settings: {
       hidden: settings.disabledTuiAgents?.includes(agent) ?? false
     }))
   )
+}
+
+/** 编辑快照补齐内置项，旧目录仍可通过界面逐项恢复。 */
+export function editableHostAgentLaunchPresets(
+  settings: Parameters<typeof hostAgentLaunchPresets>[0]
+) {
+  return listAgentLaunchPresets(hostAgentLaunchPresets(settings), true)
 }
 
 /** 自动选择和安装推荐也必须排除尚未配置的内置项。 */

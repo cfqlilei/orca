@@ -1,5 +1,6 @@
 import * as z from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
+import { HOST_AGENT_LAUNCH_PRESET_LIMIT } from '../../agent-launch/choices/agent-launch-preset-catalog'
 import { isTuiAgent } from '../../agent-launch/catalog/tui-agent-config'
 import { AGENT_PERMISSION_CHOICES } from '../../agent-launch/permissions/tui-agent-permission-choice'
 import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
@@ -46,8 +47,25 @@ const Name = lazyZodSchema(() =>
     .regex(/^[A-Za-z_][A-Za-z0-9_]*$/, 'Invalid variable name')
 )
 
+/** 只允许传输预设字段，拒绝混入环境变量等宿主设置。 */
+const Presets = lazyZodSchema(() =>
+  z
+    .array(
+      z.strictObject({
+        id: ChoiceValue,
+        agent: Agent,
+        hidden: z.boolean().optional(),
+        name: ChoiceValue.optional(),
+        command: Value.optional(),
+        args: Value.optional()
+      })
+    )
+    .max(HOST_AGENT_LAUNCH_PRESET_LIMIT)
+)
+
 export const AgentLaunchSettingsMutation = lazyZodSchema(() =>
   z.discriminatedUnion('type', [
+    z.strictObject({ type: z.literal('presets'), expected: Presets, items: Presets }),
     z
       .object({
         type: z.literal('default'),

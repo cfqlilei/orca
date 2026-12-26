@@ -3,7 +3,12 @@ import type { TuiAgent } from '../catalog/tui-agent'
 import { isTuiAgent, TUI_AGENT_CONFIG } from '../catalog/tui-agent-config'
 import { structuredAgentCommandPlan } from '../startup/tui-agent-launch-command-override'
 import { tokenizeStartupCommand } from '../startup/tui-agent-startup-shell'
-import type { AgentLaunchPreset } from './agent-launch-preset-catalog'
+import {
+  editableHostAgentLaunchPresets,
+  HOST_AGENT_LAUNCH_PRESET_LIMIT,
+  HOST_AGENT_LAUNCH_PRESETS_CHANGED,
+  type AgentLaunchPreset
+} from './agent-launch-preset-catalog'
 import { projectAgentLaunchProfile } from './agent-launch-profile'
 
 export { listAgentLaunchPresets, type AgentLaunchPreset } from './agent-launch-preset-catalog'
@@ -114,5 +119,38 @@ export function applyAgentLaunchPreset<T extends Partial<GlobalSettings>>(
     agentLaunchChoices: { ...settings.agentLaunchChoices, [agent]: {} },
     agentPermissionOverrides: { ...settings.agentPermissionOverrides, [agent]: 'own' },
     agentPermissionDefault: settings.agentPermissionDefault ?? 'own'
+  }
+}
+
+/** 持久化前核对编辑快照和新目录。 */
+export function assertHostAgentLaunchPresetChange(
+  settings: Parameters<typeof editableHostAgentLaunchPresets>[0],
+  mutation: { expected: AgentLaunchPreset[]; items: AgentLaunchPreset[] }
+): void {
+  // 事务内按字段比较，避免序列化属性顺序和缺省值影响并发检查。
+  const current = editableHostAgentLaunchPresets(settings)
+  if (
+    current.length !== mutation.expected.length ||
+    current.some((row, index) => {
+      const previous = mutation.expected[index]
+      return (
+        row.id !== previous.id ||
+        row.agent !== previous.agent ||
+        row.name !== previous.name ||
+        row.hidden !== previous.hidden ||
+        row.command !== previous.command ||
+        row.args !== previous.args
+      )
+    })
+  ) {
+    throw new Error(HOST_AGENT_LAUNCH_PRESETS_CHANGED)
+  }
+  assertAgentLaunchPresets(mutation.items)
+  // 下次保存要原样回传完整快照，不能写入补齐后无法再编辑的目录。
+  if (
+    editableHostAgentLaunchPresets({ agentLaunchPresets: mutation.items }).length >
+    HOST_AGENT_LAUNCH_PRESET_LIMIT
+  ) {
+    throw new Error('Too many agent launch presets.')
   }
 }

@@ -23,16 +23,26 @@ import {
   type SavePresets
 } from './AgentLaunchPresetDialog'
 
-/** 内置智能体与独立启动配置共用一份展示顺序，显隐不改变 CLI 的可用性。 */
-export function AgentLaunchPresets({
-  settings,
-  updatePresets,
-  installed,
-  rowProps
-}: PresetRows & {
-  settings: GlobalSettings
+/** 编辑器只接收当前宿主的配置和保存入口。 */
+export type PresetEditor = {
+  settings: Partial<GlobalSettings>
   updatePresets: SavePresets
-}) {
+}
+
+/** 未取得授权快照时仅展示原因，不用脱敏目录替代。 */
+export function AgentLaunchPresets({
+  editor,
+  ...rows
+}: PresetRows & { editor: PresetEditor | string }) {
+  return typeof editor === 'string' ? (
+    <p className="text-sm text-muted-foreground">{editor}</p>
+  ) : (
+    <PresetList {...editor} {...rows} />
+  )
+}
+
+/** 内置智能体与独立启动配置共用一份展示顺序，显隐不改变 CLI 的可用性。 */
+function PresetList({ settings, updatePresets, installed, rowProps }: PresetEditor & PresetRows) {
   const t = useTranslate()
   const title = t('settings.agents.presets.title', 'Agent launch presets')
   const addAgent = t('settings.agents.presets.add', 'Add agent')

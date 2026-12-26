@@ -223,3 +223,51 @@ it('lets a person, but no agent or plugin, change which server receives the Gite
   })
   expect(store.getSettings().giteaApiBaseUrl).toBeNull()
 })
+
+it('只有设置写入权限可读取完整启动预设，普通目录不泄露命令或参数', async () => {
+  const store = createSqliteTestStore(Store, { dataFile: join(directory, 'state.json') })
+  const preset = {
+    id: 'custom-agent',
+    agent: 'claude' as const,
+    name: 'Custom agent',
+    command: 'custom-launcher',
+    args: '--model sample'
+  }
+  store.updateSettings({ agentLaunchPresets: [preset] })
+  const dispatcher = new RpcDispatcher({
+    runtime: new OrcaRuntimeService(store),
+    methods: CLIENT_UI_METHODS
+  })
+  const call = (method: string, options: RpcDispatchStreamingOptions) =>
+    dispatcher.dispatch({ id: 'presets', authToken: 'test', method }, options)
+  const desktop = { callerScope: paired, pairedDeviceId: 'desktop-1' }
+  const teammate = { kind: 'bot-share', botId: 'bot-1', accountId: 'user-1' } as const
+  const denied: RpcDispatchStreamingOptions[] = [
+    { callerScope: { kind: 'mobile' }, clientKind: 'mobile', pairedDeviceId: 'phone-1' },
+    { callerScope: teammate },
+    { callerScope: { ...teammate, workspaceTier: true } }
+  ]
+  const read = 'settings.getAgentLaunchPresets'
+  for (const method of [read, 'settings.mutateAgentLaunch']) {
+    expect(CLIENT_UI_METHODS.filter((entry) => entry.name === method)).toMatchObject([
+      { permission: 'settings-write', share: 'not-shared' }
+    ])
+    for (const options of denied) {
+      await expect(call(method, options)).resolves.toMatchObject({
+        ok: false,
+        error: { code: 'forbidden' }
+      })
+    }
+  }
+  await expect(call(read, desktop)).resolves.toMatchObject({
+    ok: true,
+    result: { items: expect.arrayContaining([preset]) }
+  })
+  const directoryReply = await call('settings.getAgentLaunch', desktop)
+  expect(directoryReply).toMatchObject({
+    ok: true,
+    result: { settings: { agentLaunchPresets: [{ id: preset.id, name: preset.name }] } }
+  })
+  expect(directoryReply).not.toHaveProperty('result.settings.agentLaunchPresets.0.command')
+  expect(directoryReply).not.toHaveProperty('result.settings.agentLaunchPresets.0.args')
+})

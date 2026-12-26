@@ -1,4 +1,4 @@
-import { AgentLaunchPresets } from './AgentLaunchPresets'
+import { AgentLaunchPresets, type PresetEditor } from './AgentLaunchPresets'
 import { useAppStateValue } from '@/store/retained-views/app-state-view'
 import { useAppStateValueWithHostStatuses } from '@/store/slices/runtime-status/views/use-runtime-status-view'
 import { AgentCliUpdateButton } from '@/components/agent-cli-update/AgentCliUpdateButton'
@@ -89,6 +89,7 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported = true,
   nativeChatPermissionsSupported = false,
   chatOwnSupported = false,
+  remotePresets,
   local
 }: {
   settings: AgentLaunchSettings
@@ -101,14 +102,19 @@ export function AgentLaunchSettingsCatalog({
   choicesSupported?: boolean
   nativeChatPermissionsSupported?: boolean
   chatOwnSupported?: boolean
+  remotePresets?: PresetEditor | string
   local?: {
     settings: GlobalSettings
-    updatePresets: React.ComponentProps<typeof AgentLaunchPresets>['updatePresets']
+    updatePresets: PresetEditor['updatePresets']
     saveEnvironment: (agent: TuiAgent, value: Record<string, string>) => Promise<void>
     updateSettings: (updates: Partial<GlobalSettings>) => void | Promise<void>
   }
 }): React.JSX.Element {
   const t = useTranslate()
+  const editor =
+    local ??
+    remotePresets ??
+    t('settings.agents.updateHost', 'Update this server to edit its agent launch settings.')
   // Changing a command can move its row between the installed and undetected lists.
   const resetUndoSession = useResetUndoSession()
   const {
@@ -376,14 +382,7 @@ export function AgentLaunchSettingsCatalog({
           )
         }
       />
-      {local && (
-        <AgentLaunchPresets
-          settings={local.settings}
-          updatePresets={local.updatePresets}
-          installed={installedAgents}
-          rowProps={rowProps}
-        />
-      )}
+      <AgentLaunchPresets editor={editor} installed={installedAgents} rowProps={rowProps} />
       <AgentDetectionCatalog
         detectedAgents={installedAgents}
         undetectedAgents={undetectedAgents}

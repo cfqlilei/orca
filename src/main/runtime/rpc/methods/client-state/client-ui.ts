@@ -34,7 +34,7 @@ import { UiSetWorkspaceNotificationMuted } from '../../../../../shared/rpc-contr
 // Keep schema/PersistedUIState parity assertions in the typecheck graph so drift fails before reaching paired clients.
 
 import { TerminalQuickCommandsUpdate } from '../../../../../shared/rpc-contract/terminal/terminal-quick-command-params'
-import { AgentLaunchSettingsMutation } from '../../../../../shared/rpc-contract/agent-launch/agent-launch-settings-params'
+import { CLIENT_AGENT_LAUNCH_METHODS } from './client-agent-launch'
 import {
   assertTerminalQuickCommandMutationReadableForClient,
   projectTerminalQuickCommandsForClient
@@ -106,22 +106,7 @@ export const CLIENT_UI_METHODS = [
       return state
     }
   }),
-  defineMethod({
-    name: 'settings.getAgentLaunch',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: null,
-    handler: (_params, { runtime }) => ({ settings: runtime.clientSettings.getAgentLaunch() })
-  }),
-  defineMethod({
-    name: 'settings.mutateAgentLaunch',
-    permission: 'settings-write',
-    share: 'not-shared',
-    params: AgentLaunchSettingsMutation,
-    handler: async (params, { runtime }) => ({
-      settings: await runtime.clientSettings.mutateAgentLaunch(params)
-    })
-  }),
+  ...CLIENT_AGENT_LAUNCH_METHODS,
   defineMethod({
     name: 'settings.get',
     permission: 'workspace',

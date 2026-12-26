@@ -1285,6 +1285,7 @@
     "session.tabs.reopenClosed",
     "settings.get",
     "settings.getAgentLaunch",
+    "settings.getAgentLaunchPresets",
     "settings.getTerminalQuickCommands",
     "settings.mutateAgentLaunch",
     "settings.mutateNativeChatSessionOptions",
