@@ -1,15 +1,13 @@
 import type { z } from 'zod'
-import {
-  shortPluginBranchName,
-  workspaceChangedPayloadSchema
-} from '../../../../shared/plugins/events/plugin-events'
+import { shortPluginBranchName } from '../../../../shared/plugins/events/plugin-events'
+import { isPluginJsonObject } from '../../../../shared/plugins/manifest/plugin-json-object'
 import type { PluginEventName } from '../../../../shared/plugins/manifest/plugin-manifest'
 import { sliceAtCodeUnitLimit } from '../../../../shared/text/surrogate-safe-text-slice'
 import {
   PLUGIN_TERMINAL_ID_MAX_LENGTH,
   PLUGIN_WORKSPACE_LABEL_MAX_LENGTH,
   PLUGIN_WORKSPACE_TERMINAL_LIMIT,
-  type pluginWorkspaceContextSchema
+  pluginWorkspaceContextSchema
 } from '../../../../shared/plugins/workers/plugin-host-api'
 import {
   PLUGIN_AGENT_LIST_LIMIT,
@@ -70,7 +68,13 @@ export type PluginAgentStatusRow = {
 
 export type PluginWorkspaceContext = z.output<typeof pluginWorkspaceContextSchema>
 
-type Context = { worktreeId: string; identityKey?: string; branch: string; displayName: string }
+type Context = {
+  worktreeId: string
+  identityKey?: string
+  path: string
+  branch: string
+  displayName: string
+}
 
 /** The session id a plugin may see: what `agent.resume` accepts, else none. */
 export function pluginAgentSessionId(
@@ -98,33 +102,38 @@ export function pluginListedWorkspaceId(row: {
   return id.length <= PLUGIN_HOST_ID_MAX_LENGTH ? id : undefined
 }
 
-/**
- * What a frame (panel, editor) may see of a context: no raw workspace id, which embeds the
- * workspace's path. Only the path-free forms (`identity:`, `folder:`) reach frames.
- */
+/** 面板和编辑器只保留不含路径的身份标识或文件夹 ID。 */
 export function pluginFrameWorkspaceContext(
   context: PluginWorkspaceContext
 ): PluginWorkspaceContext {
-  const id = context?.workspaceId
-  if (!context || !id || id.startsWith('identity:') || parseWorkspaceKey(id)?.type === 'folder') {
+  if (!context) {
     return context
   }
-  const { workspaceId: _rawId, ...pathFree } = context
+  const { workspaceId, path: _path, ...pathFree } = context
+  if (
+    workspaceId &&
+    (workspaceId.startsWith('identity:') || parseWorkspaceKey(workspaceId)?.type === 'folder')
+  ) {
+    return { ...pathFree, workspaceId }
+  }
   return pathFree
 }
 
-/** An event payload as frames get it: `workspace.changed` without a raw workspace id. */
+/** 转发聚焦事件时同样去掉路径和包含路径的原始 ID。 */
 export function pluginFrameEventPayload(event: PluginEventName, payload: unknown): unknown {
-  const changed = event === 'workspace.changed' && workspaceChangedPayloadSchema.safeParse(payload)
-  return changed && changed.success
-    ? { context: pluginFrameWorkspaceContext(changed.data.context) }
-    : payload
+  if (event !== 'workspace.changed' || !isPluginJsonObject(payload)) {
+    return payload
+  }
+  return {
+    context: pluginFrameWorkspaceContext(pluginWorkspaceContextSchema.parse(payload.context))
+  }
 }
 
 /** Only these public fields reach plugins; the id is the one `workspace.list` gives. */
 export function projectPluginWorkspaceContext(
   context: Context | null,
-  terminals: readonly PluginWorkspaceTerminal[]
+  terminals: readonly PluginWorkspaceTerminal[],
+  includePath = false
 ): PluginWorkspaceContext {
   if (!context) {
     return null
@@ -135,6 +144,7 @@ export function projectPluginWorkspaceContext(
   })
   return {
     ...(workspaceId ? { workspaceId } : {}),
+    ...(includePath && context.path ? { path: context.path } : {}),
     branch: sliceAtCodeUnitLimit(
       shortPluginBranchName(context.branch),
       PLUGIN_WORKSPACE_LABEL_MAX_LENGTH

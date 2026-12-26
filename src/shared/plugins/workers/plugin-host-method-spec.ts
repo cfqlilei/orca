@@ -15,6 +15,8 @@ export type PluginHostMethodSpec<
   /** Minor in which each optional param was added. Why: an added param is new surface a plugin
    *  must be able to require (`api.minor`, `engines.orca`), even though the method is older. */
   paramsSince?: Readonly<Record<string, number>>
+  /** 仅 worker 可用的参数不计入面板和编辑器声明的 API 版本。 */
+  workerOnlyParams?: readonly string[]
   /** Minor that deprecated it; it keeps working until the next major. */
   deprecatedSince?: number
   /** Not frozen yet: only development plugins may call it, and no minor, method list or typings
@@ -59,7 +61,9 @@ export function pluginHostMethodNewestMinorFor(
 ): number {
   return Math.max(
     pluginHostMethodSinceFor(entry, surface),
-    ...Object.values(entry.paramsSince ?? {})
+    ...Object.entries(entry.paramsSince ?? {})
+      .filter(([param]) => surface === 'worker' || !entry.workerOnlyParams?.includes(param))
+      .map(([, minor]) => minor)
   )
 }
 

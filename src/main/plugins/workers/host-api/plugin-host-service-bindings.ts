@@ -84,11 +84,11 @@ export function bindPluginHostServices(input: {
       if (!context) {
         return null
       }
-      // Retain path-bearing worktree IDs for host membership checks; public projections expose
-      // the identity form instead when there is one.
+      // 宿主保留路径和原始工作区 ID，传给面板或编辑器时统一剔除。
       return {
         worktreeId: context.worktreeId,
         ...(context.identityKey ? { identityKey: context.identityKey } : {}),
+        path: context.path,
         branch: context.branch,
         displayName: context.displayName
       }

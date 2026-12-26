@@ -48,6 +48,8 @@ export type PluginWorktreeContext = {
   worktreeId: string
   /** Host-qualified identity key, which `workspace.list` ids carry; absent without one. */
   identityKey?: string
+  /** 工作区所属主机上的绝对路径，仅在 worker 显式请求时返回。 */
+  path: string
   branch: string
   displayName: string
 }
@@ -162,13 +164,14 @@ const HANDLERS: Record<PluginHostMethodName, BoundPluginHostMethod> = {
   }),
   'workspace.readContext': bind(
     api['workspace.readContext'],
-    async (_params, { services, surface }) => {
+    async (params, { services, surface }) => {
       const context = await services.resolveActiveWorktreeContext()
       // A remote host may be unreachable; its workspace context still exists, so omit only its terminals.
       const terminals = context
         ? await services.listWorktreeTerminals(context.worktreeId).catch(() => [])
         : []
-      const projected = projectPluginWorkspaceContext(context, terminals)
+      const includePath = surface === 'worker' && params?.includePath === true
+      const projected = projectPluginWorkspaceContext(context, terminals, includePath)
       return surface === 'worker' ? projected : pluginFrameWorkspaceContext(projected)
     }
   ),

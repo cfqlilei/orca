@@ -6,7 +6,7 @@ import { PLUGIN_WORKER_ACTIONS_API } from './plugin-host-api-worker-actions'
 import { PLUGIN_EDITOR_TYPOGRAPHY_API } from './plugin-host-api-editor-typography'
 import {
   PLUGIN_TERMINAL_ID_MAX_LENGTH,
-  pluginWorkspaceContextSchema
+  workspaceReadContextSpec
 } from './plugin-host-api-workspace-context'
 import {
   ALL_SURFACES,
@@ -44,8 +44,6 @@ export {
  */
 
 export const PANEL_ACTION_TEXT_MAX_LENGTH = 4096
-const workspaceReadContextParams = z.strictObject({}).optional()
-
 const terminalSendTextParams = z.strictObject({
   /** Explicit target prevents delayed writes following focus changes into another pane. */
   terminalId: z.string().min(1).max(PLUGIN_TERMINAL_ID_MAX_LENGTH),
@@ -119,17 +117,7 @@ export function isPluginExternalUrl(url: string): boolean {
 }
 
 export const PLUGIN_HOST_API = {
-  'workspace.readContext': spec({
-    summary:
-      'Id, branch, name and terminal ids of the focused workspace, or null when none is focused.',
-    since: 0,
-    scope: 'active-workspace',
-    capability: 'workspace:read',
-    mutation: false,
-    surfaces: ALL_SURFACES,
-    params: workspaceReadContextParams,
-    result: pluginWorkspaceContextSchema
-  }),
+  'workspace.readContext': workspaceReadContextSpec,
   'terminal.sendText': spec({
     summary: 'Types text into one terminal named by id, optionally pressing Enter.',
     since: 0,
