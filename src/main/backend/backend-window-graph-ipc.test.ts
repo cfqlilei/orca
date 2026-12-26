@@ -251,7 +251,7 @@ describe('backend window-graph lifecycle, runtime status IPC, and profileSaveDel
     const permanentHeadless = createRealRuntime()
     publishHeadlessRuntimeGraph(permanentHeadless)
     expect(permanentHeadless.servesWithoutWindow()).toBe(true)
-    expect(permanentHeadless.getMobileDisplayMode('pty-a')).toBe('desktop')
+    expect(permanentHeadless.getMobileDisplayMode('pty-a')).toBe('auto')
 
     const runtime = createRealRuntime()
     publishHeadlessRuntimeGraph(runtime, { permanentHeadless: false })

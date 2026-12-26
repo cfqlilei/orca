@@ -120,10 +120,13 @@ describe('phone fit hold with a remote desktop viewer attached', () => {
         expect(size()).toEqual({ cols: 45, rows: 20 })
       }
       await runtime.handleMobileSubscribe(PTY_A, 'phone', { cols: 47, rows: 21 })
-      expect(size()).toEqual({ cols: 45, rows: 20 })
-      expect(runtime.getDriver(PTY_A).kind).toBe('idle')
-      runtime.setMobileDisplayMode(PTY_A, 'auto')
-      await runtime.applyMobileDisplayMode(PTY_A)
+      if (firstViewer === 'preview') {
+        expect(size()).toEqual({ cols: 45, rows: 20 })
+        expect(runtime.getDriver(PTY_A).kind).toBe('idle')
+        runtime.setMobileDisplayMode(PTY_A, 'auto')
+        await runtime.applyMobileDisplayMode(PTY_A)
+      }
+      expect(runtime.getDriver(PTY_A).kind).toBe('mobile')
       expect(size()).toEqual({ cols: 47, rows: 21 })
       runtime.onClientDisconnected('phone')
       await runtime.reclaimTerminalForDesktop(PTY_A)

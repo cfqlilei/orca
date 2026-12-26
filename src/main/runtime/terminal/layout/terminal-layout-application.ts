@@ -232,13 +232,13 @@ export abstract class OrcaRuntimeWithApplyLayout extends OrcaRuntimeWithPickMost
       : (stored ?? this.getDefaultMobileDisplayMode(ptyId))
   }
 
-  // Why: a headless runtime (orca serve, orcad) serves several clients at once, so a phone that
-  // only views a terminal must not shrink it for all of them. Phone input fits unless Desktop
-  // was explicitly pinned. Phone-mode requests always claim the size. servesHeadlessGraph is fixed for the process, so
-  // a desktop host keeps fitting phones on open and no PTY's mode flips mid-session. A PTY the window
-  // does not show (a teammate's own) is served as a headless host serves it; its holder never changes.
+  // 2026-12-26 陈凤庆：独立远端终端也应自动适配，后加入的桌面观看者不能打断已有手机布局。
   protected getDefaultMobileDisplayMode(ptyId: string): 'auto' | 'desktop' {
-    return this.servesHeadlessGraph || this.isTeammatePtyId(ptyId) ? 'desktop' : 'auto'
+    const sharedDesktop =
+      this.servesHeadlessGraph &&
+      this.remoteDesktopFloor.hasViewers(ptyId) &&
+      !this.terminalFitOverrides.has(ptyId)
+    return sharedDesktop || this.isTeammatePtyId(ptyId) ? 'desktop' : 'auto'
   }
 
   // Only resume a saved phone grid if no desktop layout or resize has superseded it.
@@ -270,7 +270,7 @@ export abstract class OrcaRuntimeWithApplyLayout extends OrcaRuntimeWithPickMost
       : undefined
   }
 
-  // A fresh phone view starts passive unless Desktop is explicitly pinned.
+  // 默认被动观看的终端不继承上次临时适配，手动固定的桌面模式除外。
   // Phones still present or in their leave grace keep the earlier claim, as before.
   protected resetMobileDisplayModeForFreshViewer(ptyId: string): void {
     if (

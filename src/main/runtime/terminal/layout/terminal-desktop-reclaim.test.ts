@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
+import { publishHeadlessRuntimeGraph } from '../../session-graph/headless-runtime-graph'
 import { OrcaRuntimeService } from '../../orca-runtime'
 import { partialRuntimeStore } from '../../construction/test-context/runtime-store-partial-fixture'
 const DESKTOP = { cols: 120, rows: 40 }
@@ -25,6 +26,65 @@ function mk(ptyId: string, ms?: number | null) {
   const state = () => [rt.getMobileDisplayMode(ptyId), sizes.get(ptyId)] as const
   return { ptyId, rt, sizes, sub, unsub, claim, reopen, state, resizes: () => resizes }
 }
+
+describe('无窗口宿主的手机尺寸归属', () => {
+  it('独立终端首次订阅、重开与重连按实测尺寸适配，保留显式桌面选择', async () => {
+    const { rt, ptyId, sub, reopen, state } = mk('remote')
+    publishHeadlessRuntimeGraph(rt)
+    try {
+      await sub(PHONE)
+      expect(state()).toEqual(['auto', PHONE])
+      const wider = { cols: 58, rows: 22 }
+      await reopen(wider)
+      expect(state()).toEqual(['auto', wider])
+      rt.onClientDisconnected('phone-1')
+      await sub(PHONE)
+      expect(state()).toEqual(['auto', PHONE])
+      rt.setMobileDisplayMode(ptyId, 'desktop')
+      await rt.applyMobileDisplayMode(ptyId)
+      await reopen(wider, 'user')
+      expect(state()).toEqual(['desktop', DESKTOP])
+      rt.setMobileDisplayMode(ptyId, 'auto')
+      await rt.applyMobileDisplayMode(ptyId)
+      expect(state()).toEqual(['auto', wider])
+    } finally {
+      await rt.onPtyExit(ptyId, 0)
+    }
+  })
+
+  it('迟到的尺寸能生效，后加入的桌面观看者不打断手机适配', async () => {
+    const { rt, ptyId, sub, state } = mk('late')
+    publishHeadlessRuntimeGraph(rt)
+    try {
+      await sub()
+      expect(state()).toEqual(['auto', DESKTOP])
+      await rt.updateMobileViewport(ptyId, 'phone-1', PHONE)
+      expect(state()).toEqual(['auto', PHONE])
+      await rt.updateRemoteDesktopViewer(ptyId, 'stream', 'desk', 120, 40, false)
+      expect(state()).toEqual(['auto', PHONE])
+      expect(await rt.reclaimTerminalForDesktop(ptyId)).toBe(true)
+      expect(state()).toEqual(['desktop', DESKTOP])
+    } finally {
+      await rt.onPtyExit(ptyId, 0)
+    }
+  })
+
+  it('桌面先打开时手机被动观看，手动切换后才调整尺寸', async () => {
+    const { rt, ptyId, sub, state } = mk('shared')
+    publishHeadlessRuntimeGraph(rt)
+    try {
+      await rt.updateRemoteDesktopViewer(ptyId, 'stream', 'desk', 120, 40)
+      await sub(PHONE)
+      expect(state()).toEqual(['desktop', DESKTOP])
+      rt.setMobileDisplayMode(ptyId, 'auto')
+      await rt.applyMobileDisplayMode(ptyId)
+      expect(state()).toEqual(['auto', PHONE])
+    } finally {
+      await rt.onPtyExit(ptyId, 0)
+    }
+  })
+})
+
 describe('desktop Restore hold vs explicit mobile reopen', () => {
   it('enforces Restore hold, explicit open, desktop pin, soft-leave grace, and concurrent Restore race', async () => {
     vi.useFakeTimers()
