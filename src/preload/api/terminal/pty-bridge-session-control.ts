@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
 import type { PtyMainBufferSnapshot } from '../../../shared/terminal/replay/pty-main-buffer-snapshot'
 import type { TerminalColdRestore } from '../../../shared/terminal/runtime/runtime-terminal-create-contract'
@@ -80,6 +81,7 @@ export const ptySessionControlApi = {
     shellOverride?: string
     projectRuntime?: ProjectExecutionRuntimeResolution
     terminalKittyKeyboardProtocol?: boolean
+    pairedTheme?: MobileTerminalThemeOptions
     terminalColorQueryReplies?: { foreground?: string; background?: string }
     initiallyHidden?: boolean
     tabId?: string

@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { PtyCellSize } from '../../../shared/terminal/pty/pty-cell-size'
 import type { PtyMainBufferSnapshot } from '../../../shared/terminal/replay/pty-main-buffer-snapshot'
 import type { TerminalColdRestore } from '../../../shared/terminal/runtime/runtime-terminal-create-contract'
@@ -74,6 +75,7 @@ export type PtyApi = PtyPaneAttachApi &
       shellOverride?: string
       projectRuntime?: ProjectExecutionRuntimeResolution
       terminalKittyKeyboardProtocol?: boolean
+      pairedTheme?: MobileTerminalThemeOptions
       terminalColorQueryReplies?: { foreground?: string; background?: string }
       // Set before the first byte so the delivery gate owns spawn-time queries.
       initiallyHidden?: boolean

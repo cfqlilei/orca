@@ -1,0 +1,28 @@
+/** 跟随执行主机的手机终端操作。 */
+export const MOBILE_TERMINAL_RPC_METHODS = [
+  'terminal.ackOutput',
+  'terminal.adoptOrphans',
+  'terminal.agentStatus',
+  'terminal.clearBuffer',
+  'terminal.close',
+  'terminal.closeAll',
+  'terminal.closeTab',
+  'terminal.create',
+  'terminal.createAgentSession',
+  'terminal.ensureAgentSession',
+  'terminal.focus',
+  'terminal.inspectProcess',
+  'terminal.isRunningAgent',
+  'terminal.list',
+  'terminal.multiplex',
+  'terminal.openInputSession',
+  'terminal.read',
+  'terminal.rename',
+  'terminal.send',
+  'terminal.setDisplayMode',
+  'terminal.setViewerColors',
+  'terminal.subscribe',
+  'terminal.unsubscribe',
+  'terminal.updateViewport',
+  'terminal.wait'
+] as const

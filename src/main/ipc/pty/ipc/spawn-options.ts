@@ -1,3 +1,7 @@
+import {
+  admitPairedCreateColors,
+  type PairedLauncherSpawnArgs
+} from '../../../runtime/terminal/view/terminal-view-attribute-store'
 import { isRestoreSpawnIntent } from '../../../../shared/terminal/pty/admission/spawn-admission-contract'
 import { beginPtySpawnForWorktree } from '../host-env/fresh-spawn-routing'
 import { makePaneSpawnReservationKey } from '../pane/spawn-reservation'
@@ -6,6 +10,29 @@ import { seedPtySpawnSize } from '../spawn/spawn-size-seed'
 import { assemblePtySpawnEnvDeletions } from '../spawn/spawn-env-deletions'
 import { prepareAntigravityAccountForSpawnOptions } from '../../../antigravity/native-account-launch'
 import type { PtyIpcSpawnState } from './spawn-state'
+
+// SSH、WSL 等由窗口直接启动时只给新终端绑定配色，绝不改写已有终端。
+export function admitWindowSpawnColors(
+  args: Pick<
+    PtyIpcSpawnState['args'],
+    'sessionId' | 'attachOnlyView' | 'pairedTheme' | 'spawnIntent'
+  >,
+  adopted: boolean
+): PairedLauncherSpawnArgs {
+  if (
+    !args.pairedTheme ||
+    args.sessionId ||
+    args.attachOnlyView ||
+    adopted ||
+    isRestoreSpawnIntent(args.spawnIntent)
+  ) {
+    return {}
+  }
+  return admitPairedCreateColors(
+    args.pairedTheme.terminalColorQueryReplies,
+    args.pairedTheme.terminalViewAttributes
+  )
+}
 
 /** Carries deletions to provider-owned environments, including persistent older daemons. */
 export async function buildPtyIpcSpawnOptions(
@@ -28,8 +55,15 @@ export async function buildPtyIpcSpawnOptions(
     settings
   })
   ctx.combinedEnvToDelete = deletions.envToDelete
+  const pin = admitWindowSpawnColors(args, ctx.preAdoptedStablePane !== null)
+  // 只采纳校验结果，窗口不能直接指定主进程内部的绑定字段。
+  const launchArgs: PtyIpcSpawnState['args'] & PairedLauncherSpawnArgs = {
+    ...args,
+    launcherColorQueryReplies: pin.launcherColorQueryReplies,
+    launcherViewAttributes: pin.launcherViewAttributes
+  }
   const launch = await assemblePtySpawnLaunchOptions({
-    args,
+    args: launchArgs,
     env: deletions.env,
     envToDelete: ctx.combinedEnvToDelete,
     launchCommand: ctx.launchCommand,

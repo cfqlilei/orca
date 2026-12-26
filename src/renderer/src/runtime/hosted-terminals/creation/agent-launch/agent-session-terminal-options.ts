@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import {
   AGENT_SESSION_KEYBOARD_RUNTIME_CAPABILITY,
   AGENT_SESSION_THEME_PARAMS_RUNTIME_CAPABILITY
@@ -8,17 +9,16 @@ import { runtimeEnvironmentSupportsCapability } from '../../../rpc/compatibility
 import { peekRuntimeEnvironmentCapability } from '../../../rpc/compatibility/runtime-compatibility-cache'
 import { isRuntimeCompatBlockError } from '../../../rpc/compatibility/runtime-protocol-compat'
 
-type TerminalOptions = { terminalKittyKeyboardProtocol?: true } & ReturnType<
-  typeof terminalCreateThemeParams
->
+type TerminalOptions = { terminalKittyKeyboardProtocol?: true } & MobileTerminalThemeOptions
 
 /** Older launch schemas reject unknown fields; send each option only where the host advertises it. */
 export function createAgentSessionTerminalOptions(
   kittyKeyboard: boolean | undefined,
-  colors: TerminalOscColorQueryReplyColors | undefined
+  colors: TerminalOscColorQueryReplyColors | undefined,
+  pairedTheme?: MobileTerminalThemeOptions
 ) {
   // Snapshot the palette with the colors: the host drops attributes that disagree with them.
-  const theme = terminalCreateThemeParams(colors)
+  const theme = pairedTheme ?? terminalCreateThemeParams(colors)
   let negotiated: Promise<TerminalOptions> | undefined
   return (environmentId: string): Promise<TerminalOptions> => {
     // A replay must keep its original payload even after a host upgrade or reconnect.
@@ -31,7 +31,7 @@ export function createAgentSessionTerminalOptions(
         )
       )
       const themeSupported = await hostSupports(
-        colors !== undefined,
+        theme.terminalColorQueryReplies !== undefined,
         async () =>
           peekRuntimeEnvironmentCapability(
             environmentId,

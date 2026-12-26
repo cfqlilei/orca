@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { OrcaRuntimeWithScheduleMobileSessionTabsChanged as SessionTabsPublication } from '../../session-tabs/publication/session-tabs-change-publication'
 import { OrcaRuntimeWithFailedStartPanes } from './failed-start-pane'
 import { MobileChatForkCreation } from './mobile-terminal-chat-fork-create'
@@ -33,7 +34,7 @@ import { seedResumeLaunchIdentity } from '../../../ipc/pty/pane/resume-launch-id
 const MOBILE_TERMINAL_CREATE_RESULT_TTL_MS = 60_000
 
 /** A paired client's terminal create request. */
-export type MobileTerminalCreateOptions = {
+export type MobileTerminalCreateOptions = MobileTerminalThemeOptions & {
   terminalImageViewerSupported?: boolean
   afterTabId?: string
   sourceChatFork?: { sessionId: string }
@@ -60,7 +61,7 @@ export type MobileTerminalCreateOptions = {
   signal?: AbortSignal
 }
 
-export type OwnedMobileTerminalCreateOptions = {
+export type OwnedMobileTerminalCreateOptions = MobileTerminalThemeOptions & {
   /** A paired client's own create or tab open; without it a stopped WSL distro holds the start. */
   wslUserAct?: true
   command?: string
@@ -162,7 +163,7 @@ export abstract class OrcaRuntimeWithCreateMobileSessionTerminal extends OrcaRun
 
   async createMobileSessionTerminal(
     worktreeSelector: string,
-    opts: {
+    opts: MobileTerminalThemeOptions & {
       afterTabId?: string
       sourceChatFork?: { sessionId: string }
       targetGroupId?: string

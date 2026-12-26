@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import { measurePtyCellSize } from './geometry/pty-cell-size'
 import { useAppStore } from '@/store'
 import { resolveWindowsShellOverride } from '@/lib/pane-manager/terminal-protocol/windows-pty-compatibility'
@@ -210,6 +211,9 @@ export function buildPaneTransportOptions(
     ...(session.shellOverride ? { shellOverride: session.shellOverride } : {}),
     ...(localEffectiveShell ? { localEffectiveShell } : {}),
     ...(session.projectRuntime ? { projectRuntime: session.projectRuntime } : {}),
+    ...(session.paneStartup?.terminalColorQueryReplies
+      ? { pairedTheme: mobileTerminalThemeOptions(session.paneStartup) }
+      : {}),
     ...(session.terminalColorQueryReplies
       ? { terminalColorQueryReplies: session.terminalColorQueryReplies }
       : {}),

@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from './mobile-terminal-theme-options'
 import type * as AgentSessionResume from '../../agent-session/lifecycle/agent-session-resume'
 import type { StartupCommandDelivery } from '../../agent-launch/startup/codex-startup-delivery'
 import type { ExecutionHostId } from '../../execution-host/execution-host'
@@ -261,7 +262,7 @@ export type RuntimeTerminalAgentStatus = {
 
 export type RuntimeTerminalPresentation = 'background' | 'focused'
 
-type RuntimeTerminalCreateBaseRequestPayload = {
+type RuntimeTerminalCreateBaseRequestPayload = MobileTerminalThemeOptions & {
   requestId: string
   worktreeId?: string
   afterTabId?: string

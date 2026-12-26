@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { PtyCellSize } from '../../../../../shared/terminal/pty/pty-cell-size'
 import type { PaneResumeHint } from '../../../../../shared/agent-session/lifecycle/resume/pane-resume-hint'
 import type { TerminalColorState } from '../../../../../shared/terminal/protocol/queries/terminal-view-attributes'
@@ -376,6 +377,7 @@ export type IpcPtyTransportOptions = {
   localEffectiveShell?: string
   projectRuntime?: ProjectExecutionRuntimeResolution
   terminalKittyKeyboardProtocol?: boolean
+  pairedTheme?: MobileTerminalThemeOptions
   terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
   telemetry?: EventProps<'agent_started'>
   onPtyExit?: (ptyId: string, exitCode?: number) => void

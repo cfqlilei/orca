@@ -1,4 +1,5 @@
 // The startup a window tab's `terminal.create` hands main, and its pane-side fences.
+import { mobileTerminalThemeOptions } from '../../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import { toAgentLaunchPreferences } from '../../../../../../shared/agent-launch/choices/agent-launch-preferences'
 import { agentDeliversDraftViaNativePrefill } from '@/lib/agent-session/messaging/paste/agent-native-draft-prefill'
 import {
@@ -74,10 +75,11 @@ export function windowTabStartupParams(startup: TabStartup | undefined): Record<
   if (!startup) {
     return {}
   }
-  // View facts only: main hands them back with the terminal to the view that attaches.
-  const viewFacts = startup.initialAgentStatus
-    ? { initialAgentStatus: startup.initialAgentStatus }
-    : {}
+  // 普通启动和 OpenCode 模型启动共用窗口携带的首次响应主题。
+  const viewFacts = {
+    ...mobileTerminalThemeOptions(startup),
+    ...(startup.initialAgentStatus ? { initialAgentStatus: startup.initialAgentStatus } : {})
+  }
   const openCode = openCodeModelStart(startup)
   if (openCode) {
     return { ...openCode, ...viewFacts }

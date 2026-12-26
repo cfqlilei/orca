@@ -19,6 +19,8 @@ import type { TuiAgent } from '../../../../src/shared/agent-launch/catalog/tui-a
 import { agentSessionRowId } from '../../../../src/shared/agent-session/view/structured-agent-session-host-tab-id'
 import type { RpcSendParams } from '../../../../src/shared/rpc-contract/rpc-send-params'
 import type { WorkspaceCreateParams } from '../../new-workspace/creation/workspace-create-params'
+import { getMobileColorScheme } from '../../theme/mobile-theme'
+import { mobileTerminalCreateThemeParams } from '../../terminal/preferences/mobile-terminal-theme'
 
 // False identifies older hosts without agent.launch.
 export type AgentLaunchSupport = {
@@ -66,6 +68,7 @@ export function agentLaunchCreateParams(
     agent,
     ...(operationId ? { operationId } : {}),
     ...(prompt ? { prompt } : {}),
+    ...mobileTerminalCreateThemeParams(getMobileColorScheme()),
     target: { kind: 'create-worktree', create: withoutReservedAgentCreateFields(create) }
   }
 }
@@ -92,6 +95,7 @@ export function agentLaunchExistingParams(args: {
     ...(args.agentArgs !== undefined ? { agentArgs: args.agentArgs } : {}),
     ...(args.surface ? { surface: args.surface } : {}),
     ...(args.nativeChatDefault !== undefined ? { nativeChatDefault: args.nativeChatDefault } : {}),
+    ...mobileTerminalCreateThemeParams(getMobileColorScheme()),
     operationId: args.operationId,
     target: { kind: 'existing', worktree: `id:${args.worktreeId}` },
     ...(args.prompt ? { prompt: args.prompt } : {}),

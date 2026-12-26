@@ -13,6 +13,7 @@ import type {
 import type { StructuredAgentId } from '../../shared/agent-session/lifecycle/provider-handles/agent-session-provider-handle'
 import type { StructuredAgentSessionFirstMessage } from '../../shared/agent-session/lifecycle/operations/structured-agent-session-create'
 import type { TuiAgent } from '../../shared/agent-launch/catalog/tui-agent'
+import type { TerminalOscColorQueryReplyColors } from '../../shared/terminal/protocol/queries/terminal-osc-color-reply'
 import type { SetupTrustMismatch } from '../../shared/worktree/create-types'
 import type { AgentLaunchParams } from '../../shared/rpc-contract/agent-launch/agent-launch-params'
 import { toAgentLaunchPreferences } from '../../shared/agent-launch/choices/agent-launch-preferences'
@@ -56,6 +57,9 @@ export type AgentLaunchSurfaceFactory = {
     viewMode?: 'terminal' | 'chat'
     /** Account routing overrides merged over the agent environment. */
     accountEnv?: Readonly<Record<string, string>>
+    /** Launcher terminal colors/attributes pinned to the new PTY. */
+    terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+    terminalViewAttributes?: unknown
     /** The launch's caller gave up: the terminal does not spawn. */
     signal?: AbortSignal
   }): Promise<{
@@ -121,6 +125,9 @@ export type AgentLaunchWorkspaceFactory = {
     options?: Readonly<Record<string, unknown>>
     /** Account routing overrides merged over the startup agent environment. */
     accountEnv?: Readonly<Record<string, string>>
+    /** Launcher terminal colors/attributes pinned to the startup PTY. */
+    terminalColorQueryReplies?: TerminalOscColorQueryReplyColors
+    terminalViewAttributes?: unknown
   }): Promise<{
     worktreeId: string
     /** Host-resolved root, available only after creation. */
@@ -187,6 +194,12 @@ export function terminalLaunchInputs(intent: AgentLaunchIntent) {
     ...(intent.cwd ? { cwd: intent.cwd } : {}),
     ...(intent.launchSource ? { launchSource: intent.launchSource } : {}),
     ...(intent.paneKey ? { paneKey: intent.paneKey } : {}),
-    ...(intent.accountEnv ? { accountEnv: intent.accountEnv } : {})
+    ...(intent.accountEnv ? { accountEnv: intent.accountEnv } : {}),
+    ...(intent.terminalColorQueryReplies
+      ? { terminalColorQueryReplies: intent.terminalColorQueryReplies }
+      : {}),
+    ...(intent.terminalViewAttributes !== undefined
+      ? { terminalViewAttributes: intent.terminalViewAttributes }
+      : {})
   }
 }

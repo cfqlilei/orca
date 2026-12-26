@@ -169,6 +169,8 @@ export function agentLaunchSurfaceFactory(
       options,
       viewMode,
       accountEnv,
+      terminalColorQueryReplies,
+      terminalViewAttributes,
       signal
     }) => {
       assertActive?.()
@@ -213,6 +215,8 @@ export function agentLaunchSurfaceFactory(
         ...(sessionOptions ? { sessionOptions } : {}),
         // A live reserved pane would be attached, not launched into, so the runtime refuses it.
         ...(paneKey ? { ...paneIdentity(paneKey), requireFreshPane: true } : {}),
+        ...(terminalColorQueryReplies ? { terminalColorQueryReplies } : {}),
+        ...(terminalViewAttributes !== undefined ? { terminalViewAttributes } : {}),
         ...(attributedLaunchSource ? { launchSource: attributedLaunchSource } : {}),
         ...(viewMode ? { viewMode } : {}),
         ...(accountEnv ? { accountEnv: { ...accountEnv } } : {}),

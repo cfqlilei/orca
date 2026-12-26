@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { RendererTerminalRescue } from '../../session-tabs/restoration/renderer-session-terminal-rescue'
 import { isReadyMobileTerminalSurface } from '../view/mobile-terminal-surface-readiness'
 import { applyRemoteViewerLaunchEnv } from './remote-viewer-launch-env'
@@ -115,6 +116,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           createMutation: { clientIdentity, id: opts.clientMutationId },
           viewMode: opts.viewMode,
           targetGroupId: opts.targetGroupId,
+          ...mobileTerminalThemeOptions(opts),
           supportsSplitGroupPlacement: opts.supportsSplitGroupPlacement,
           signal: opts.signal
         }
@@ -142,6 +144,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
             () => this.mainLayoutTabMoves.tabOfRow(list, requestedAfterTabId),
             afterDesktopTabId
           ),
+          ...mobileTerminalThemeOptions(opts),
           supportsSplitGroupPlacement: opts.supportsSplitGroupPlacement,
           launchConfig: startupCommand.launchConfig,
           appliedSessionOptions: startupCommand.sessionOptions,
@@ -188,6 +191,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
           ...(opts.trustWorktreeId ? { trustWorktreeId: opts.trustWorktreeId } : {}),
           ...(opts.viewMode ? { viewMode: opts.viewMode } : {}),
           startupCommandDelivery: startupCommand.startupCommandDelivery,
+          ...mobileTerminalThemeOptions(opts),
           source: 'runtime-session',
           activate: opts.activate
         }
@@ -259,6 +263,7 @@ export abstract class OrcaRuntimeWithRunCreateMobileSessionTerminal extends Orca
             ...(opts.trustWorktreeId ? { trustWorktreeId: opts.trustWorktreeId } : {}),
             viewMode: opts.viewMode,
             targetGroupId: opts.targetGroupId,
+            ...mobileTerminalThemeOptions(opts),
             supportsSplitGroupPlacement: opts.supportsSplitGroupPlacement,
             launchConfig: startupCommand.launchConfig,
             appliedSessionOptions: startupCommand.sessionOptions,

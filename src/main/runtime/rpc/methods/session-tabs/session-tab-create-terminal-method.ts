@@ -60,6 +60,12 @@ export const SESSION_TAB_CREATE_TERMINAL_METHOD = defineLayoutWriteMethod({
         clientKind
       }),
       clientMutationId: params.clientMutationId,
+      ...(params.terminalColorQueryReplies
+        ? { terminalColorQueryReplies: params.terminalColorQueryReplies }
+        : {}),
+      ...(params.terminalViewAttributes !== undefined
+        ? { terminalViewAttributes: params.terminalViewAttributes }
+        : {}),
       person: tabTarget.person,
       // Someone else's list (a viewed or watched one) takes it unselected; the caller picks it.
       selectsList: selectsInList(

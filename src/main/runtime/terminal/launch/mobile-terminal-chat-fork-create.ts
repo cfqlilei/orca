@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type {
   MobileTerminalCreateOptions,
   OwnedMobileTerminalCreateOptions
@@ -189,6 +190,7 @@ export class MobileChatForkCreation {
           // The phone user's own fork.
           wslUserAct: true,
           ...startup,
+          ...mobileTerminalThemeOptions(opts),
           identity: {
             tabId: deterministicAgentSessionUuid(`mobile-chat-fork-tab\0${seed}`),
             leafId: deterministicAgentSessionUuid(`mobile-chat-fork-leaf\0${seed}`)

@@ -3,6 +3,8 @@ import type { RpcClient } from '../../../transport/rpc/rpc-client-contract'
 import type { NewTabAgentLaunchOptions } from '../../../session/agent-launch/new-tab-agent-host-launch'
 import type { MobileNewTabAgentOption } from '../../../session/agent-launch/mobile-new-tab-agent-options'
 import { sessionTabCreateTerminal } from '../../../session/tabs/mobile-session-tab-write-operations'
+import { getMobileColorScheme } from '../../../theme/mobile-theme'
+import { mobileTerminalCreateThemeParams } from '../../preferences/mobile-terminal-theme'
 
 export type MobileSessionTerminalCreateOptions = NewTabAgentLaunchOptions & {
   errorToast?: string
@@ -46,6 +48,7 @@ export function requestMobileSessionTerminalCreate(args: {
     ...(shell ? { shell } : {}),
     ...(sourceChatFork ? { sourceChatFork } : {}),
     ...(viewMode ? { viewMode } : {}),
+    ...mobileTerminalCreateThemeParams(getMobileColorScheme()),
     activate: false,
     select: true,
     navigation: 'caller' as const

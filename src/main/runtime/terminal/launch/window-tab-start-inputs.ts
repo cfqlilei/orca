@@ -1,5 +1,9 @@
 // A window tab's agent launch and startup draft, run by main as its pane would.
 import {
+  mobileTerminalThemeOptions,
+  type MobileTerminalThemeOptions
+} from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
+import {
   beginPaneAgentLaunch,
   endPaneAgentLaunch,
   type PaneAgentLaunch
@@ -91,7 +95,7 @@ export async function windowTabCreateReply(
   }
 }
 
-type StartInputParams = {
+type StartInputParams = MobileTerminalThemeOptions & {
   telemetry?: TerminalCreateOptions['telemetry']
   agentLaunch?: unknown
   command?: string
@@ -131,8 +135,10 @@ export function windowTabStartOptions(
   | 'startupPromptCarry'
   | 'appliedSessionOptions'
 > &
-  WindowTabStartInputs {
+  WindowTabStartInputs &
+  MobileTerminalThemeOptions {
   return {
+    ...mobileTerminalThemeOptions(params),
     ...(params.telemetry ? { telemetry: params.telemetry } : {}),
     ...(params.agentLaunch !== undefined ? { agentLaunch: params.agentLaunch } : {}),
     ...windowCommandSessionOptions(params),

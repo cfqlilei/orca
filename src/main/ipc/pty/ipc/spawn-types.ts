@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { PtyCellSize } from '../../../../shared/terminal/pty/pty-cell-size'
 import type { PtySpawnOutcome } from '../spawn/spawn-outcome'
 import type { PaneSpawnReservation } from '../pane/spawn-reservation'
@@ -50,6 +51,7 @@ export type PtySpawnIpcArgs = {
   shellOverride?: string
   projectRuntime?: ProjectExecutionRuntimeResolution
   terminalKittyKeyboardProtocol?: boolean
+  pairedTheme?: MobileTerminalThemeOptions
   terminalColorQueryReplies?: {
     foreground?: unknown
     background?: unknown

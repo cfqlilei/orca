@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import { randomUUID } from 'node:crypto'
 import { formatTerminalStartFailure } from '../../../../shared/terminal/pty/lifecycle/terminal-start-failure'
 import { readableWslDistroHoldText } from '../../../../shared/remote-runtime/wsl-hosts/wsl-distro-stopped-hold'
@@ -134,6 +135,7 @@ export async function startRuntimeLocalWorktreeTerminals(args: {
             ? { launchRuntime }
             : {}),
         ...(sequencedStartup.viewMode ? { viewMode: sequencedStartup.viewMode } : {}),
+        ...mobileTerminalThemeOptions(request),
         startupCommandDelivery: sequencedStartup.startupCommandDelivery,
         telemetry: sequencedStartup.telemetry,
         // Keep failed starts visible in their panes.

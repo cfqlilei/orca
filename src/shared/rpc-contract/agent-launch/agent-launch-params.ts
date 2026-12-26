@@ -13,7 +13,10 @@ import type { TuiAgent } from '../../agent-launch/catalog/tui-agent'
 import { WorktreeCreate } from '../workspaces/worktree-create-params'
 import { FolderWorkspaceCreate } from '../workspaces/folder-workspace-params'
 import { LaunchSourceParam } from './launch-source-param'
-import { TerminalTabIdParam } from '../terminal/agent-session-params'
+import {
+  TerminalColorQueryReplyColorsParam,
+  TerminalTabIdParam
+} from '../terminal/agent-session-params'
 import { SessionId } from '../structured-agent-session/structured-agent-session-identifiers'
 import { AgentLaunchAccountEnv } from '../../agent-launch/startup/agent-launch-account-env'
 
@@ -113,7 +116,10 @@ export const AgentLaunch = lazyZodSchema(() =>
     nativeChatDefault: z.boolean().optional(),
     /** Explicit terminal runs CLI; proven-unsupported chat refuses before creation. Inside replay identity; unknown
      * values refuse. Clients must gate on agent.launch.surface.v1 because older hosts strip this field. */
-    surface: z.enum(AGENT_LAUNCH_SURFACES).optional()
+    surface: z.enum(AGENT_LAUNCH_SURFACES).optional(),
+    /** Launcher terminal colors/attributes; outside replay identity; older hosts strip them. */
+    terminalColorQueryReplies: TerminalColorQueryReplyColorsParam.optional(),
+    terminalViewAttributes: z.unknown().optional()
   })
 )
 

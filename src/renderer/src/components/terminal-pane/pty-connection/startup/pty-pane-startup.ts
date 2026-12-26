@@ -1,3 +1,4 @@
+import type { MobileTerminalThemeOptions } from '../../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { FreshWorkspaceAgentLaunch } from '@/lib/workspace/creation/worktree-startup-payload'
 import type { EventProps } from '../../../../../../shared/telemetry/telemetry-event-classification'
 import type { StartupCommandDelivery } from '../../../../../../shared/agent-launch/startup/codex-startup-delivery'
@@ -10,7 +11,7 @@ import type {
 import type { SessionOptionValue } from '../../../../../../shared/native-chat/input/native-chat-session-options'
 import type { AgentPaneLaunchRequest } from '../../../../../../shared/agent-launch/contracts/agent-pane-launch-request'
 
-export type PtyPaneStartup = {
+type PaneStartup = MobileTerminalThemeOptions & {
   /** Absent when the startup carries only spawn env, e.g. a paired viewer's plain terminal (#39852). */
   command?: string
   /** Renderer-delivered startup input for callers that need xterm paste
@@ -42,4 +43,6 @@ export type PtyPaneStartup = {
   initialAgentStatus?: { agent: TuiAgent; prompt: string }
   /** Show the restored-session banner when this startup command mounts. */
   showSessionRestoredBanner?: boolean
-} | null
+}
+
+export type PtyPaneStartup = PaneStartup | null

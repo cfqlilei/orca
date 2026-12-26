@@ -14,6 +14,7 @@ import {
   ResumeProviderSessionParam,
   WindowsShellOverrideParam
 } from '../terminal/terminal-unary-params'
+import { TerminalColorQueryReplyColorsParam } from '../terminal/agent-session-params'
 
 export const WorktreeTabSelector = lazyZodSchema(() =>
   z.object({
@@ -186,7 +187,10 @@ export const CreateTerminalTab = lazyZodSchema(() =>
     select: z.boolean().optional(),
     navigation: z.enum(RUNTIME_NAVIGATION_TARGETS).optional(),
     // Retry the same in-flight create on double-tap/reconnect instead of spawning another terminal.
-    clientMutationId: z.string().min(1).max(128).optional()
+    clientMutationId: z.string().min(1).max(128).optional(),
+    terminalColorQueryReplies: TerminalColorQueryReplyColorsParam.optional(),
+    /** Creator palette/cursor, validated by the host; older hosts strip it. */
+    terminalViewAttributes: z.unknown().optional()
   }).superRefine((value, context) => {
     if (value.sourceChatFork) {
       if (!value.clientMutationId) {

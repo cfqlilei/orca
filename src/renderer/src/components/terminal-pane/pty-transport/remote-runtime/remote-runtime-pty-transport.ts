@@ -669,7 +669,8 @@ export function createRemoteRuntimePtyTransport(
   const agentCreateOperation = createAgentSessionCreateOperation()
   const agentTerminalOptions = createAgentSessionTerminalOptions(
     terminalKittyKeyboardProtocol,
-    terminalColorQueryReplies
+    terminalColorQueryReplies,
+    opts.pairedTheme
   )
   const outputProcessor = createPtyOutputProcessor({
     onTitleChange,
@@ -3941,7 +3942,7 @@ export function createRemoteRuntimePtyTransport(
           ? { shell: opts.shellOverride }
           : {}),
         ...spawnIntentParams,
-        ...terminalCreateThemeParams(terminalColorQueryReplies),
+        ...(opts.pairedTheme ?? terminalCreateThemeParams(terminalColorQueryReplies)),
         ...(terminalKittyKeyboardProtocol === true ? { terminalKittyKeyboardProtocol: true } : {}),
         tabId,
         leafId,

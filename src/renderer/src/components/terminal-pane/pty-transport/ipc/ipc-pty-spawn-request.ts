@@ -84,6 +84,7 @@ export async function spawnIpcPty(
           clientOperationId,
           worktree: toRuntimeTerminalWorktreeSelector(worktreeId),
           agent: 'opencode',
+          ...transportOptions.pairedTheme,
           prompt: transportOptions.agentPrompt,
           promptDelivery: transportOptions.agentPromptDelivery,
           agentArgs: transportOptions.agentArgsOverride,
@@ -197,6 +198,9 @@ export async function spawnIpcPty(
     ...(shellOverride ? { shellOverride } : {}),
     ...(projectRuntime ? { projectRuntime } : {}),
     ...(terminalColorQueryReplies ? { terminalColorQueryReplies } : {}),
+    ...(transportOptions.pairedTheme && !admittedSessionId && !connectOptions.attachOnlyView
+      ? { pairedTheme: transportOptions.pairedTheme }
+      : {}),
     ...(terminalKittyKeyboardProtocol === true ? { terminalKittyKeyboardProtocol: true } : {}),
     ...(telemetry ? { telemetry } : {}),
     ...(agentLaunch && !admittedSessionId ? { agentLaunch } : {}),

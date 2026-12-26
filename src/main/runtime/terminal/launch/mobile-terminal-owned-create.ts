@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import type { OrcaRuntimeWithScheduleMobileSessionTabsChanged as SessionTabsPublication } from '../../session-tabs/publication/session-tabs-change-publication'
 import { OrcaRuntimeWithRunCreateMobileSessionTerminal } from './mobile-terminal-renderer-create'
 import type {
@@ -117,20 +118,14 @@ export abstract class OrcaRuntimeWithCreateRuntimeOwnedMobileSessionTerminal ext
         ...(opts.resumeOrigin ? { resumeOrigin: opts.resumeOrigin } : {}),
         ...(opts.launchAgent ? { launchAgent: opts.launchAgent } : {}),
         ...(opts.trustWorktreeId ? { trustWorktreeId: opts.trustWorktreeId } : {}),
+        ...mobileTerminalThemeOptions(opts),
         ...(opts.launchRuntime ? { launchRuntime: opts.launchRuntime } : {}),
         ...(opts.startupFollowup && { startupFollowup: opts.startupFollowup }),
         ...(opts.viewMode ? { viewMode: opts.viewMode } : {}),
         ...(opts.targetGroupId ? { targetGroupId: opts.targetGroupId } : {}),
         startupCommandDelivery: opts.startupCommandDelivery,
-        ...(opts.identity
-          ? {
-              tabId: opts.identity.tabId,
-              leafId: opts.identity.leafId,
-              ...(stableSessionId ? { sessionId: stableSessionId } : {})
-            }
-          : stableSessionId
-            ? { sessionId: stableSessionId }
-            : {}),
+        ...(opts.identity ? { tabId: opts.identity.tabId, leafId: opts.identity.leafId } : {}),
+        ...(stableSessionId ? { sessionId: stableSessionId } : {}),
         ...(isNewSession ? { isNewSession: true } : {}),
         ...(opts.historySeed ? { historySeed: opts.historySeed } : {}),
         persistHostSessionBinding: true,

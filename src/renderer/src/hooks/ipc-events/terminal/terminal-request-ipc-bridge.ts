@@ -1,3 +1,4 @@
+import { mobileTerminalThemeOptions } from '../../../../../shared/terminal/runtime/mobile-terminal-theme-options'
 import { requestBackgroundTerminalWorktreeMount } from '@/components/terminal/workspace-mounting/background-terminal-worktree-mount'
 import { resolveTerminalWorktreeRoute } from '@/lib/workspace/ownership/terminal-worktree-route'
 import { translate } from '@/i18n/i18n'
@@ -71,8 +72,10 @@ export function registerTerminalRequestIpcBridge(unsubs: (() => void)[]): void {
           data.env ||
           data.envToDelete ||
           data.launchConfig ||
-          data.resumeProviderSession
+          data.resumeProviderSession ||
+          data.terminalColorQueryReplies
             ? {
+                ...mobileTerminalThemeOptions(data),
                 ...(data.command ? { command: data.command } : {}),
                 ...(data.env ? { env: data.env } : {}),
                 ...(data.envToDelete ? { envToDelete: data.envToDelete } : {}),
