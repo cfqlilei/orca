@@ -1,5 +1,7 @@
 {
   "agentLaunch": {
+    "presetsUnsupported": "此主机不支持自定义智能体启动预设",
+    "presetUnavailable": "此主机无法使用所选预设启动智能体",
     "connectSsh": "连接到此工作区的 SSH 主机，然后重试",
     "sshUnavailable": "此 SSH 主机无法启动终端会话。请在工作区中打开终端，并在那里启动智能体",
     "reconnectServer": "重新连接到此工作区的 Orca 服务器，然后重试",
@@ -613,6 +615,28 @@
       }
     },
     "agents": {
+      "presets": {
+        "title": "智能体启动预设",
+        "copyName": "{{name}} 的副本",
+        "enableAll": "全部启用",
+        "disableAll": "全部禁用",
+        "add": "添加智能体",
+        "agentName": "智能体名称",
+        "show": "显示",
+        "actions": "操作",
+        "showAgent": "显示 {{agent}}",
+        "edit": "编辑",
+        "deleteTitle": "删除启动预设",
+        "editTitle": "编辑智能体",
+        "deleteDescription": "删除“{{name}}”吗？正在运行的会话不受影响。",
+        "description": "启动参数单独保存。更改基础智能体的设置不会影响此预设。",
+        "displayName": "显示名称",
+        "baseAgent": "基础智能体",
+        "command": "启动命令",
+        "arguments": "启动参数",
+        "invalidCommand": "请检查启动命令和参数中的引号。",
+        "skipPermissions": "此预设会跳过权限确认。请仅在可信环境中使用。"
+      },
       "fullAccessTeamDisabled": "你的团队已关闭“完全访问”。设为该模式的智能体会改为请求批准",
       "permissionsTitle": "权限",
       "permissionsChoiceExplanation": "设置智能体无需询问即可执行的操作。可在下方为单个智能体单独设置。",
