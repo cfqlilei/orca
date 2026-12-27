@@ -132,11 +132,17 @@ export class RuntimeGitStatusCommands {
     return requireRuntimeGitProvider(target).checkIgnoredPaths(target.worktree.path, relativePaths)
   }
 
-  async getRuntimeGitRefs(worktreeSelector: string, query?: string, repoPath?: string) {
+  async getRuntimeGitRefs(
+    worktreeSelector: string,
+    query?: string,
+    repoPath?: string,
+    limit?: number
+  ) {
     const target = await resolveGatedGitTarget(this.host, worktreeSelector)
     return requireRuntimeGitProvider(target).getHistoryRefs(
       gitRepoRootFor(target.worktree.path, repoPath),
-      query
+      query,
+      limit
     )
   }
 

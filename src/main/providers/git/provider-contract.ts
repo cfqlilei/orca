@@ -53,7 +53,7 @@ export type IGitProvider = {
     area?: GitStagingArea
   ): Promise<GitStatusResult>
   checkIgnoredPaths(worktreePath: string, relativePaths: string[]): Promise<string[]>
-  getHistoryRefs(worktreePath: string, query?: string): Promise<GitHistoryItemRef[]>
+  getHistoryRefs(worktreePath: string, query?: string, limit?: number): Promise<GitHistoryItemRef[]>
   getHistory(worktreePath: string, options?: GitHistoryOptions): Promise<GitHistoryResult>
   commit(worktreePath: string, message: string): Promise<GitCommitOutcome>
   createBranch(

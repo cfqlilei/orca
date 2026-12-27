@@ -115,7 +115,7 @@ it('TC-007-1 advertises git.remotes as a worker-only workspace read since host A
   expect(spec.capability).toBe('workspace:read')
   expect(spec.mutation).toBe(false)
   expect(spec.surfaces).toEqual(['worker'])
-  expect(PLUGIN_HOST_API_MINOR).toBe(18)
+  expect(PLUGIN_HOST_API_MINOR).toBe(19)
   expect(PLUGIN_HOST_API_MINOR_SINCE[14]).toBe(PLUGIN_HOST_API_1_14_SINCE)
   expect(PLUGIN_HOST_API_1_14_SINCE).toBe('1.4.285')
   expect(PLUGIN_HOST_API_MINOR_SINCE[18]).toBe(PLUGIN_HOST_API_1_18_SINCE)
@@ -191,4 +191,15 @@ it('TC-019-2 takes a workspace and repository, and answers either the message or
   ).toBe(true)
   expect(spec.result.safeParse({ success: true }).success).toBe(false)
   expect(spec.result.safeParse({ success: false }).success).toBe(false)
+})
+
+it('rejects invalid page boundaries and unbounded graph lookups', () => {
+  const base = { workspaceId: 'w', offset: 0, limit: 30, query: '' }
+  const repos = PLUGIN_GIT_API['git.repoPage'].params
+  expect(repos.parse(base)).toEqual(base)
+  expect(repos.safeParse({ ...base, offset: -1 }).success).toBe(false)
+  expect(repos.safeParse({ ...base, limit: 0 }).success).toBe(false)
+  expect(PLUGIN_GIT_API['git.branchPage'].params.safeParse(base).success).toBe(false)
+  const context = PLUGIN_GIT_API['git.graphContext'].params
+  expect(context.safeParse({ workspaceId: 'w', repo: '', shas: ['not-a-sha'] }).success).toBe(false)
 })

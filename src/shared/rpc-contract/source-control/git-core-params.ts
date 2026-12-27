@@ -1,5 +1,6 @@
 import { GIT_CHECK_IGNORE_RPC_PATH_LIMIT } from '../../git/paths/git-check-ignore-stdio'
 import { isGitHistoryRefName } from '../../git/history/git-history-revisions'
+import { pickerFields, graphFields } from '../../git/history/git-picker-params'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { OptionalGitAdmissionTier } from './git-admission-tier-params'
@@ -161,6 +162,14 @@ export const GitCommitAction = lazyZodSchema(() =>
 
 export const GitHistoryRefName = lazyZodSchema(() =>
   z.string().refine(isGitHistoryRefName, 'Expected full branch or tag ref names')
+)
+
+export const GitRepoPage = lazyZodSchema(() => WorktreeSelector.extend(pickerFields()))
+export const GitBranchPage = lazyZodSchema(() =>
+  WorktreeSelector.extend({ repoPath: OptionalRepoPath, ...pickerFields() })
+)
+export const GitGraphContext = lazyZodSchema(() =>
+  WorktreeSelector.extend({ repoPath: OptionalRepoPath, ...graphFields() })
 )
 
 export const GitRefs = lazyZodSchema(() =>

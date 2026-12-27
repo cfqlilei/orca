@@ -1,3 +1,4 @@
+import { pickerFields, graphFields } from '../../git/history/git-picker-params'
 import { z } from 'zod'
 import { lazyZodSchema } from '../../schema/lazy-zod-schema'
 import { isGitHistoryRefName } from '../../git/history/git-history-revisions'
@@ -46,6 +47,25 @@ const workspaceReposResult = lazyZodSchema(() =>
     revision: z.string().max(128)
   })
 )
+
+const branchItem = lazyZodSchema(() =>
+  z.object({
+    name: z.string().max(1024),
+    sha: sha.nullable(),
+    isHead: z.boolean(),
+    pushed: z.boolean(),
+    worktree: z.boolean()
+  })
+)
+
+function pageResult<T extends z.ZodType>(item: T) {
+  return z.object({
+    items: z.array(item).max(500),
+    total: z.number().int().nonnegative(),
+    offset: z.number().int().nonnegative(),
+    revision: z.string().max(128)
+  })
+}
 
 const historyParams = lazyZodSchema(() =>
   z.strictObject({
@@ -213,6 +233,45 @@ const generateCommitMessageResult = lazyZodSchema(() =>
 )
 
 export const PLUGIN_GIT_API = {
+  'git.repoPage': spec({
+    summary: 'Reads a page of matching workspace repositories.',
+    since: 19,
+    scope: 'any-workspace',
+    capability: 'workspace:read',
+    mutation: false,
+    surfaces: WORKER_ONLY,
+    params: lazyZodSchema(() => z.strictObject({ workspaceId, ...pickerFields() })),
+    result: lazyZodSchema(() => pageResult(workspaceReposResult.shape.repos.element))
+  }),
+  'git.branchPage': spec({
+    summary: 'Reads a page of matching local branches.',
+    since: 19,
+    scope: 'any-workspace',
+    capability: 'workspace:read',
+    mutation: false,
+    surfaces: WORKER_ONLY,
+    params: lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath, ...pickerFields() })),
+    result: lazyZodSchema(() => pageResult(branchItem))
+  }),
+  'git.graphContext': spec({
+    summary: 'Reads reference metadata for a page of commits.',
+    since: 19,
+    scope: 'any-workspace',
+    capability: 'workspace:read',
+    mutation: false,
+    surfaces: WORKER_ONLY,
+    params: lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath, ...graphFields() })),
+    result: lazyZodSchema(() =>
+      z.object({
+        head: sha.nullable(),
+        branch: z.string().max(1024),
+        upstreamSha: sha.nullable(),
+        mainlineSha: sha.nullable(),
+        tags: z.array(z.string().max(1024)),
+        branches: z.array(branchItem)
+      })
+    )
+  }),
   'git.workspaceRepos': spec({
     summary:
       'Lists the Git repositories inside a workspace, the root one included, as the host that owns the workspace sees them.',

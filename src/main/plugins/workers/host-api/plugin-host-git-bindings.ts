@@ -133,6 +133,36 @@ export type PluginGitHostRelay =
       }
 
 export const PLUGIN_GIT_HOST_HANDLERS = {
+  'git.repoPage': bind(api['git.repoPage'], ({ workspaceId, ...params }, ctx) =>
+    callGitOnWorkspace<z.input<(typeof api)['git.repoPage']['result']>>(pluginGitHostDeps(ctx), {
+      workspaceId,
+      repo: '',
+      method: 'git.repoPage',
+      params,
+      ...(ctx.scope.signal ? { signal: ctx.scope.signal } : {})
+    })
+  ),
+  'git.branchPage': bind(api['git.branchPage'], ({ workspaceId, repo, ...params }, ctx) =>
+    callGitOnWorkspace<z.input<(typeof api)['git.branchPage']['result']>>(pluginGitHostDeps(ctx), {
+      workspaceId,
+      repo,
+      method: 'git.branchPage',
+      params,
+      ...(ctx.scope.signal ? { signal: ctx.scope.signal } : {})
+    })
+  ),
+  'git.graphContext': bind(api['git.graphContext'], ({ workspaceId, repo, ...params }, ctx) =>
+    callGitOnWorkspace<z.input<(typeof api)['git.graphContext']['result']>>(
+      pluginGitHostDeps(ctx),
+      {
+        workspaceId,
+        repo,
+        method: 'git.graphContext',
+        params,
+        ...(ctx.scope.signal ? { signal: ctx.scope.signal } : {})
+      }
+    )
+  ),
   'git.workspaceRepos': bind(api['git.workspaceRepos'], async ({ workspaceId }, ctx) => {
     const answer = await callGitOnWorkspace<RuntimeScanAnswer>(pluginGitHostDeps(ctx), {
       workspaceId,

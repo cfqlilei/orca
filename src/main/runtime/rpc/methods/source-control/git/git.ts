@@ -1,3 +1,4 @@
+import { GIT_PICKER_METHODS } from './git-picker-methods'
 import { GIT_STATUS_METHODS } from './git-status-methods'
 import { GIT_COMMIT_ACTION_METHODS } from './git-commit-action-methods'
 import { defineMethod } from '../../../core'
@@ -32,6 +33,7 @@ import {
 import { defineGitUserActMethod } from './git-user-act-method'
 
 export const GIT_METHODS = [
+  ...GIT_PICKER_METHODS,
   ...GIT_STATUS_METHODS,
   ...GIT_LOCAL_BASE_BRANCH_SYNC_METHODS,
   defineMethod({

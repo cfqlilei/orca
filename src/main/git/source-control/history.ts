@@ -33,7 +33,8 @@ export async function getHistory(
 export async function getHistoryRefs(
   worktreePath: string,
   query?: string,
-  options: GitRuntimeOptions = {}
+  options: GitRuntimeOptions = {},
+  limit = 1000
 ) {
   return (
     await loadGitHistoryRefs(
@@ -46,7 +47,7 @@ export async function getHistoryRefs(
       query
     )
   )
-    .slice(0, 1000)
+    .slice(0, limit)
     .map((ref) =>
       ref.worktreePath
         ? {

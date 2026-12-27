@@ -90,7 +90,8 @@ export function createLocalGitProvider(options: LocalGitProviderOptions = {}): L
       }),
     checkIgnoredPaths: (worktreePath, relativePaths) =>
       checkIgnoredPaths(worktreePath, relativePaths, interactive),
-    getHistoryRefs: (worktreePath, query) => getHistoryRefs(worktreePath, query, interactive),
+    getHistoryRefs: (worktreePath, query, limit) =>
+      getHistoryRefs(worktreePath, query, interactive, limit),
     getHistory: (worktreePath, historyOptions = {}) =>
       getHistory(worktreePath, { ...historyOptions, ...interactive }),
     commit: (worktreePath, message) => commitChanges(worktreePath, message, interactive),
