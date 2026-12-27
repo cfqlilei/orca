@@ -87,7 +87,13 @@ function mountRepoPicker() {
     // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: tests supply the slice of ProjectMetadataLoadingModel read by the projection and the repo picker.
     const model = {
       repos: [gitRepo, folderProject],
-      runtimeTaskSettings: { disabledTuiAgents: [] },
+      runtimeTaskSettings: {
+        disabledTuiAgents: [],
+        agentLaunchPresets: [
+          { id: 'claude', agent: 'claude' },
+          { id: 'codex', agent: 'codex' }
+        ]
+      },
       setShowWorkspaceBaseBranchPicker: noop,
       setShowWorkspaceCreateRepoPicker: noop,
       setWorkspaceBaseBranch,
@@ -148,7 +154,13 @@ describe('renderMobileTasksWorkspaceCreateRepoPicker', () => {
         // oxlint-disable-next-line typescript/consistent-type-assertions -- SAFETY: tests supply the slice of ProjectMetadataLoadingModel read by the projection.
         const model = {
           repos: [gitRepo],
-          runtimeTaskSettings: { disabledTuiAgents: [] },
+          runtimeTaskSettings: {
+            disabledTuiAgents: [],
+            agentLaunchPresets: [
+              { id: 'claude', agent: 'claude' },
+              { id: 'codex', agent: 'codex' }
+            ]
+          },
           setShowWorkspaceBaseBranchPicker: noop,
           setShowWorkspaceCreateRepoPicker: noop,
           setWorkspaceBaseBranch: noop,

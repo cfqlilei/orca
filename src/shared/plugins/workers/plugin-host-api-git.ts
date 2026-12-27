@@ -109,7 +109,7 @@ const historyResult = lazyZodSchema(() =>
   })
 )
 
-const refsParams = lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath }))
+const repositoryParams = lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath }))
 const refsResult = lazyZodSchema(() =>
   z.object({
     refs: z.array(
@@ -129,7 +129,6 @@ const refsResult = lazyZodSchema(() =>
   })
 )
 
-const remotesParams = lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath }))
 const remotesResult = lazyZodSchema(() =>
   z.object({
     remotes: z.array(
@@ -143,7 +142,6 @@ const remotesResult = lazyZodSchema(() =>
   })
 )
 
-const statusParams = lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath }))
 const statusResult = lazyZodSchema(() =>
   z.object({
     entries: z.array(
@@ -213,9 +211,6 @@ const diffResult = lazyZodSchema(() =>
   })
 )
 
-const generateCommitMessageParams = lazyZodSchema(() =>
-  z.strictObject({ workspaceId, repo: repoPath })
-)
 const generateCommitMessageResult = lazyZodSchema(() =>
   z.union([
     z.object({
@@ -232,34 +227,30 @@ const generateCommitMessageResult = lazyZodSchema(() =>
   ])
 )
 
+const pickerAccess = {
+  since: 19,
+  scope: 'any-workspace',
+  capability: 'workspace:read',
+  mutation: false,
+  surfaces: WORKER_ONLY
+} as const
+
 export const PLUGIN_GIT_API = {
   'git.repoPage': spec({
     summary: 'Reads a page of matching workspace repositories.',
-    since: 19,
-    scope: 'any-workspace',
-    capability: 'workspace:read',
-    mutation: false,
-    surfaces: WORKER_ONLY,
+    ...pickerAccess,
     params: lazyZodSchema(() => z.strictObject({ workspaceId, ...pickerFields() })),
     result: lazyZodSchema(() => pageResult(workspaceReposResult.shape.repos.element))
   }),
   'git.branchPage': spec({
     summary: 'Reads a page of matching local branches.',
-    since: 19,
-    scope: 'any-workspace',
-    capability: 'workspace:read',
-    mutation: false,
-    surfaces: WORKER_ONLY,
+    ...pickerAccess,
     params: lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath, ...pickerFields() })),
     result: lazyZodSchema(() => pageResult(branchItem))
   }),
   'git.graphContext': spec({
     summary: 'Reads reference metadata for a page of commits.',
-    since: 19,
-    scope: 'any-workspace',
-    capability: 'workspace:read',
-    mutation: false,
-    surfaces: WORKER_ONLY,
+    ...pickerAccess,
     params: lazyZodSchema(() => z.strictObject({ workspaceId, repo: repoPath, ...graphFields() })),
     result: lazyZodSchema(() =>
       z.object({
@@ -301,7 +292,7 @@ export const PLUGIN_GIT_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: WORKER_ONLY,
-    params: refsParams,
+    params: repositoryParams,
     result: refsResult
   }),
   'git.remotes': spec({
@@ -312,7 +303,7 @@ export const PLUGIN_GIT_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: WORKER_ONLY,
-    params: remotesParams,
+    params: repositoryParams,
     result: remotesResult
   }),
   'git.status': spec({
@@ -322,7 +313,7 @@ export const PLUGIN_GIT_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: WORKER_ONLY,
-    params: statusParams,
+    params: repositoryParams,
     result: statusResult
   }),
   'git.commitFiles': spec({
@@ -354,7 +345,7 @@ export const PLUGIN_GIT_API = {
     capability: 'workspace:read',
     mutation: false,
     surfaces: WORKER_ONLY,
-    params: generateCommitMessageParams,
+    params: repositoryParams,
     result: generateCommitMessageResult
   })
 }

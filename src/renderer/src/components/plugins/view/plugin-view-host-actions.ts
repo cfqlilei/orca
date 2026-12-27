@@ -2,7 +2,6 @@ import type {
   PluginViewReply,
   PluginViewRequest
 } from '../../../../../shared/plugins/view/plugin-view-protocol'
-import type { GitBranchChangeStatus } from '../../../../../shared/git/status/git-status-types'
 import type { Worktree } from '../../../../../shared/worktree/types'
 import { detectLanguage } from '../../../../../shared/editor-language/editor-language-detect'
 import { toRuntimeExecutionHostId } from '../../../../../shared/execution-host/execution-host'
@@ -142,13 +141,22 @@ export function openWorkspaceDiff(
     })
     return { requestId, ok: true }
   }
+  const { status } = source.entry
+  if (
+    status !== 'modified' &&
+    status !== 'added' &&
+    status !== 'deleted' &&
+    status !== 'renamed' &&
+    status !== 'copied'
+  ) {
+    return fail(requestId, 'invalid_request', 'Invalid change status.')
+  }
   state.openCommitDiff(
     workspace.id,
     workspace.root,
     {
       path,
-      // The entry crossed JSON, where the status word lost its literal type; the host produced it.
-      status: source.entry.status as GitBranchChangeStatus,
+      status,
       oldPath: source.entry.oldPath
     },
     source.compare,

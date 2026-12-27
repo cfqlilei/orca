@@ -1,5 +1,5 @@
-import { useAppStore } from '@/store/index'
-import { useAppStoreKey } from '@/store/use-app-store-keys'
+import { workspaceOwnerKeys } from '@/lib/workspace/ownership/worktree-runtime-owner-state'
+import { useAppStoreKey, useAppStoreFields } from '@/store/use-app-store-keys'
 import { appStoreActions } from '@/store/actions'
 import { runtimeEnvironmentIdOrLocalUnlessTwin } from '@/lib/workspace/ownership/worktree-runtime-owner'
 import { isFolderRepo } from '../../../../../../shared/repository/repo-kind'
@@ -17,7 +17,7 @@ export function useFileExplorerPaneStoreBindings(
   activeWorktreeId: string | null,
   activeRepo: Repo | null
 ) {
-  const ownerRuntimeEnvironmentId = useAppStore((s) =>
+  const ownerRuntimeEnvironmentId = useAppStoreFields(workspaceOwnerKeys, (s) =>
     runtimeEnvironmentIdOrLocalUnlessTwin(s, activeWorktreeId)
   )
   const toggleDir = appStoreActions.toggleDir

@@ -16,7 +16,7 @@ const execFileAsync = promisify(execFile)
 const tempRoots: string[] = []
 // The generation reads staged changes through this module; the test records the path it was given
 // and answers "nothing staged", so no agent is ever spawned.
-const stagedContext = vi.hoisted(() => ({ calls: [] as string[] }))
+const stagedContext = vi.hoisted((): { calls: string[] } => ({ calls: [] }))
 vi.mock('../../../git/source-control/mutations/staged-commit-context', () => ({
   getStagedCommitContext: vi.fn(async (worktreePath: string) => {
     stagedContext.calls.push(worktreePath)

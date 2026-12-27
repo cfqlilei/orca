@@ -27,7 +27,6 @@ export function useMenuHeldInPlace(
   const [alignOffset, setAlignOffset] = useState(0)
   useLayoutEffect(() => {
     openedTopRef.current = open ? (anchorRef.current?.getBoundingClientRect().top ?? null) : null
-    setAlignOffset(0)
   }, [open, anchorRef])
   useLayoutEffect(() => {
     const openedTop = openedTopRef.current
@@ -38,9 +37,9 @@ export function useMenuHeldInPlace(
     if (top !== undefined) {
       setAlignOffset(openedTop - top)
     }
-  }, [moveKey, anchorRef])
+  }, [open, moveKey, anchorRef])
   // Radix's default "partial" stickiness would pull the menu back to touch the moved anchor.
-  return { alignOffset, sticky: 'always' }
+  return { alignOffset: open ? alignOffset : 0, sticky: 'always' }
 }
 
 /**

@@ -1,7 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { IpcMainInvokeEvent } from 'electron'
 import type { IpcHandleListener, IpcHandleRegistrar } from '../../lazy-ipc-handle-group'
-import type { FilesystemHandlerContext } from '../filesystem-handler-context'
+import { Store } from '../../../persistence/loading-store/store'
+import { createSenderScopedRequestCancellations } from '../../renderer-requests/sender-scoped-request-cancellation'
+import { createFilesystemHandlerContext } from '../filesystem-handler-context'
 import { registerFilesystemGitStatusHandlers } from './filesystem-git-status-handlers'
 import { registerFilesystemGitDiffHandlers } from './filesystem-git-diff-handlers'
 import { getDiff } from '../../../git/source-control/diffs/file-diff'
@@ -11,6 +13,7 @@ import { getCommitDiff } from '../../../git/source-control/comparisons/commit-di
 // and validates the file path against it, while a call without `repoPath` stays byte-identical to
 // the pre-repoPath behavior.
 
+vi.mock('../../../persistence/loading-store/store', () => ({ Store: class {} }))
 vi.mock('electron', () => ({ ipcMain: { handle: vi.fn() } }))
 vi.mock('./wsl-gated-worktree-git-read', () => ({
   readWorktreeGitUnlessWslStopped: async (
@@ -47,10 +50,12 @@ async function invoke(channel: string, args: Record<string, unknown>): Promise<u
   const ipc: IpcHandleRegistrar = {
     handle: (registered, listener) => listeners.set(registered, listener)
   }
-  const context = {
-    store: {},
-    gitStatusCancellations: {}
-  } as unknown as FilesystemHandlerContext
+  const context = createFilesystemHandlerContext(
+    new Store(),
+    undefined,
+    createSenderScopedRequestCancellations(),
+    createSenderScopedRequestCancellations()
+  )
   await registerFilesystemGitStatusHandlers(context, ipc)
   registerFilesystemGitDiffHandlers(context, ipc)
   const listener = listeners.get(channel)

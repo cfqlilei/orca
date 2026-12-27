@@ -17,6 +17,13 @@ const TEST_FILE_NAME = /\.(?:test|spec|e2e|bench)\.[cm]?[jt]sx?$/
 // Mirror literals must appear in runner sources; list manual rows each run so their lack of CI remains visible.
 const NON_UNIT_TEST_RUNNERS = [
   {
+    name: 'anti-slop (pnpm test:anti-slop)',
+    manual: true,
+    include: ['.anti-slop-plugin/rules/*.test.ts'],
+    sources: ['package.json'],
+    mirrors: ['node --test .anti-slop-plugin/rules/*.test.ts']
+  },
+  {
     name: 'Playwright e2e',
     include: ['tests/e2e/**/*.spec.ts'],
     sources: ['tests/playwright.config.ts'],

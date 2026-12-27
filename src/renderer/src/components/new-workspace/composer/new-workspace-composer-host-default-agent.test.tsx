@@ -29,7 +29,17 @@ vi.mock('@/components/agent/launch-menu/use-new-tab-agent-menu-rows', () => ({
   useAgentMenuObservation: () => ({
     model: {
       state: 'settled',
-      pickerContext: { executionHostId: 'runtime:server', pairingRevision: 2, runtimeId: 'rt' }
+      pickerContext: {
+        executionHostId: 'runtime:server',
+        pairingRevision: 2,
+        runtimeId: 'rt',
+        settings: {
+          agentLaunchPresets: [
+            { id: 'claude', agent: 'claude' },
+            { id: 'codex', agent: 'codex' }
+          ]
+        }
+      }
     },
     hostCapabilities: [],
     hostOnline: true,

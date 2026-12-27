@@ -84,14 +84,16 @@ describe('projectPluginWorkspaceContext / frame stripping', () => {
 
     const payload = pluginFrameEventPayload('workspace.changed', {
       context: projectPluginWorkspaceContext(context, [], true)
-    }) as { context: Record<string, unknown> }
-    expect(payload.context).not.toHaveProperty('path')
-    expect(payload.context).toMatchObject({ workspaceId: 'identity:wt2:local:i1' })
+    })
+    expect(payload).toHaveProperty('context')
+    expect(payload).not.toHaveProperty('context.path')
+    expect(payload).toHaveProperty('context.workspaceId', 'identity:wt2:local:i1')
 
     const rawPayload = pluginFrameEventPayload('workspace.changed', {
       context: projectPluginWorkspaceContext(rawContext, [], true)
-    }) as { context: Record<string, unknown> }
-    expect(rawPayload.context).not.toHaveProperty('path')
-    expect(rawPayload.context).not.toHaveProperty('workspaceId')
+    })
+    expect(rawPayload).toHaveProperty('context')
+    expect(rawPayload).not.toHaveProperty('context.path')
+    expect(rawPayload).not.toHaveProperty('context.workspaceId')
   })
 })

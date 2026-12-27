@@ -65,41 +65,41 @@ export function useFileExplorerKeys(opts: {
   const keybindings = useAppStoreKey('keybindings')
 
   const rowProjectionRef = useRef(opts.rowProjection)
-  rowProjectionRef.current = opts.rowProjection
   const expandedPathsRef = useRef(opts.expandedPaths)
-  expandedPathsRef.current = opts.expandedPaths
   const canToggleDirectoriesRef = useRef(opts.canToggleDirectories)
-  canToggleDirectoriesRef.current = opts.canToggleDirectories
   const inlineInputRef = useRef(opts.inlineInput)
-  inlineInputRef.current = opts.inlineInput
   const selectedPathsRef = useRef(opts.selectedPaths)
-  selectedPathsRef.current = opts.selectedPaths
   const selectedNodeRef = useRef(opts.selectedNode)
-  selectedNodeRef.current = opts.selectedNode
   const pathOwnerRef = useRef(opts.pathOwner)
   const onOpenSearchRef = useRef(opts.onOpenSearch)
+  const startRenameRef = useRef(opts.startRename)
+  const requestDeleteRef = useRef(opts.requestDelete)
+  const requestDeleteAllRef = useRef(opts.requestDeleteAll)
+  const onPasteShortcutRef = useRef(opts.onPasteShortcut)
+  const activateNodeRef = useRef(opts.activateNode)
+  const moveSelectionRef = useRef(opts.moveSelection)
+  const toggleDirRef = useRef(opts.toggleDir)
+  const scrollToIndexRef = useRef(opts.scrollToIndex)
+  const activeWorktreeIdRef = useRef(opts.activeWorktreeId)
   useLayoutEffect(() => {
+    rowProjectionRef.current = opts.rowProjection
+    expandedPathsRef.current = opts.expandedPaths
+    canToggleDirectoriesRef.current = opts.canToggleDirectories
+    inlineInputRef.current = opts.inlineInput
+    selectedPathsRef.current = opts.selectedPaths
+    selectedNodeRef.current = opts.selectedNode
     pathOwnerRef.current = opts.pathOwner
     onOpenSearchRef.current = opts.onOpenSearch
-  }, [opts.pathOwner, opts.onOpenSearch])
-  const startRenameRef = useRef(opts.startRename)
-  startRenameRef.current = opts.startRename
-  const requestDeleteRef = useRef(opts.requestDelete)
-  requestDeleteRef.current = opts.requestDelete
-  const requestDeleteAllRef = useRef(opts.requestDeleteAll)
-  requestDeleteAllRef.current = opts.requestDeleteAll
-  const onPasteShortcutRef = useRef(opts.onPasteShortcut)
-  onPasteShortcutRef.current = opts.onPasteShortcut
-  const activateNodeRef = useRef(opts.activateNode)
-  activateNodeRef.current = opts.activateNode
-  const moveSelectionRef = useRef(opts.moveSelection)
-  moveSelectionRef.current = opts.moveSelection
-  const toggleDirRef = useRef(opts.toggleDir)
-  toggleDirRef.current = opts.toggleDir
-  const scrollToIndexRef = useRef(opts.scrollToIndex)
-  scrollToIndexRef.current = opts.scrollToIndex
-  const activeWorktreeIdRef = useRef(opts.activeWorktreeId)
-  activeWorktreeIdRef.current = opts.activeWorktreeId
+    startRenameRef.current = opts.startRename
+    requestDeleteRef.current = opts.requestDelete
+    requestDeleteAllRef.current = opts.requestDeleteAll
+    onPasteShortcutRef.current = opts.onPasteShortcut
+    activateNodeRef.current = opts.activateNode
+    moveSelectionRef.current = opts.moveSelection
+    toggleDirRef.current = opts.toggleDir
+    scrollToIndexRef.current = opts.scrollToIndex
+    activeWorktreeIdRef.current = opts.activeWorktreeId
+  })
 
   const focusInExplorer = useFileExplorerFocusInExplorer(opts.containerRef)
   // mac ⌘V arrives as an app-menu event; claim it only while the explorer owns focus.

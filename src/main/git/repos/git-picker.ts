@@ -8,8 +8,9 @@ export function pickerSnapshot<T>() {
   const entries = new Map<string, { rows: T; revision: string; expires: number }>()
   return async (key: string, revision: string | true | undefined, load: () => Promise<T>) => {
     const entry = entries.get(key)
-    if (entry && (revision === true || entry.revision === revision) && entry.expires > Date.now())
+    if (entry && (revision === true || entry.revision === revision) && entry.expires > Date.now()) {
       return entry
+    }
     const rows = await load()
     const next = {
       rows,
@@ -17,7 +18,9 @@ export function pickerSnapshot<T>() {
       expires: Date.now() + 30_000
     }
     entries.delete(key)
-    if (entries.size >= 8) entries.delete(entries.keys().next().value!)
+    if (entries.size >= 8) {
+      entries.delete(entries.keys().next().value!)
+    }
     entries.set(key, next)
     return next
   }
@@ -59,7 +62,7 @@ export function projectBranches(refs: Ref[], branch: string) {
   for (const ref of refs) {
     const slash = ref.name.indexOf('/')
     if (ref.category === 'remote branches' && slash > 0) {
-      pushed.add(ref.name.slice(slash + 1) + '\0' + ref.revision)
+      pushed.add(`${ref.name.slice(slash + 1)}\0${ref.revision}`)
     }
   }
   return refs
@@ -68,7 +71,7 @@ export function projectBranches(refs: Ref[], branch: string) {
       name: ref.name,
       sha: ref.revision ?? null,
       isHead: ref.name === branch,
-      pushed: pushed.has(ref.name + '\0' + ref.revision),
+      pushed: pushed.has(`${ref.name}\0${ref.revision}`),
       worktree: Boolean(ref.worktreePath)
     }))
 }

@@ -171,10 +171,14 @@ async function assertPairedServerAcceptsRepoPath(
   if (!deps.callRuntimeEnvironment) {
     throw new PluginHostCallError('unavailable', 'this Orca cannot reach the paired server')
   }
-  const status = (await deps.callRuntimeEnvironment(environmentId, 'status.get', {}, signal)) as {
-    capabilities?: readonly string[]
-  } | null
-  const capabilities = status?.capabilities ?? []
+  const status = await deps.callRuntimeEnvironment(environmentId, 'status.get', {}, signal)
+  const capabilities =
+    status &&
+    typeof status === 'object' &&
+    'capabilities' in status &&
+    Array.isArray(status.capabilities)
+      ? status.capabilities
+      : []
   if (!capabilities.includes(GIT_REPO_SCOPED_WRITES_RUNTIME_CAPABILITY)) {
     throw new PluginHostCallError(
       'action_failed',

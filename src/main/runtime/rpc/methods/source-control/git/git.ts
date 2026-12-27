@@ -24,7 +24,6 @@ import {
   GitForkSync,
   GitHistory,
   GitLocalBranches,
-  GitRefs,
   GitPush,
   GitRebaseFromBase,
   GitTargetedRemote,
@@ -43,14 +42,6 @@ export const GIT_METHODS = [
     params: GitCheckIgnored,
     handler: async (params, { runtime }) =>
       runtime.checkRuntimeGitIgnoredPaths(params.worktree, params.paths)
-  }),
-  defineMethod({
-    name: 'git.refs',
-    permission: 'workspace',
-    share: 'not-shared',
-    params: GitRefs,
-    handler: async (params, { runtime }) =>
-      runtime.getRuntimeGitRefs(params.worktree, params.query, params.repoPath)
   }),
   ...GIT_REMOTE_METHODS,
   defineMethod({

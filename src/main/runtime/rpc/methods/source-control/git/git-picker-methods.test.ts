@@ -8,8 +8,8 @@ it('paginates beyond 1000 refs, keeps off-page graph facts and invalidates stale
   const head = 'a'.repeat(40)
   const tip = 'b'.repeat(40)
   const refs: GitHistoryItemRef[] = Array.from({ length: 1101 }, (_, i) => ({
-    name: 'topic-' + i,
-    id: 'refs/heads/topic-' + i,
+    name: `topic-${i}`,
+    id: `refs/heads/topic-${i}`,
     category: 'branches',
     revision: i === 0 ? head : tip
   }))

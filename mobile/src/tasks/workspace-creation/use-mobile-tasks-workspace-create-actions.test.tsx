@@ -24,6 +24,11 @@ vi.mock('../../platform/haptics/haptics', () => ({
 
 const TASK_URL = 'https://github.com/stablyai/orca/issues/57398'
 const HOST_ID = 'host-1'
+const piSettings = {
+  defaultTuiAgent: 'pi' as const,
+  disabledTuiAgents: [],
+  agentLaunchPresets: [{ id: 'pi', agent: 'pi' as const }]
+}
 
 const DRAFT_LAUNCH_CAPABILITIES = [
   AGENT_LAUNCH_RUNTIME_CAPABILITY,
@@ -107,7 +112,7 @@ function mountCreateActions(overrides: {
     repos: [repo],
     tasksSupported: true,
     taskStateHydrated: true,
-    runtimeTaskSettings: { defaultTuiAgent: 'pi', disabledTuiAgents: [] },
+    runtimeTaskSettings: piSettings,
     trustedOrcaHooks: {},
     workspaceDetectedAgentIds: new Set(['pi']),
     workspaceLastAutoName: '',
@@ -150,7 +155,7 @@ describe('useMobileTasksWorkspaceCreateActions agent.launch routing', () => {
           return {
             id: '1',
             ok: true,
-            result: { settings: { defaultTuiAgent: 'pi', disabledTuiAgents: [] } }
+            result: { settings: piSettings }
           }
         }
         if (method === 'repo.hooks') {
@@ -229,11 +234,14 @@ describe('useMobileTasksWorkspaceCreateActions agent.launch routing', () => {
       ...createFakeRpcClient(),
       sendRequest: async (method, _params, options) => {
         calls.push({ method, executionHost: options?.envelope?.executionHost })
+        if (method === 'settings.getAgentLaunch') {
+          return { id: 'policy', ok: true, result: { settings: piSettings } }
+        }
         if (method === 'settings.get') {
           return {
             id: '1',
             ok: true,
-            result: { settings: { defaultTuiAgent: 'pi', disabledTuiAgents: [] } }
+            result: { settings: piSettings }
           }
         }
         if (method === 'repo.hooks') {
@@ -290,7 +298,7 @@ describe('useMobileTasksWorkspaceCreateActions agent.launch routing', () => {
 
     expect(
       calls.filter((call) => call.executionHost === 'runtime:srv-1').map((call) => call.method)
-    ).toEqual(['status.get', 'agent.launchReplay'])
+    ).toEqual(['settings.getAgentLaunch', 'status.get', 'agent.launchReplay'])
     expect(navigated).toEqual([
       '/h/host-1/session/wt-pi-server?name=Open+ChatUI+for+task+workspaces&created=1&executionHost=runtime%3Asrv-1'
     ])
@@ -306,7 +314,7 @@ describe('useMobileTasksWorkspaceCreateActions agent.launch routing', () => {
           return {
             id: '1',
             ok: true,
-            result: { settings: { defaultTuiAgent: 'pi', disabledTuiAgents: [] } }
+            result: { settings: piSettings }
           }
         }
         if (method === 'repo.hooks') {

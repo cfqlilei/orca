@@ -97,9 +97,8 @@ function collectTypeBindings(
 	}
 
 	// SAFETY: Oxlint's visitor keys identify only ESTree child-node properties.
-	const fields = node as unknown as Readonly<Record<string, unknown>>;
 	for (const key of visitorKeys[node.type] ?? []) {
-		const value = fields[key];
+		const value: unknown = Object.getOwnPropertyDescriptor(node, key)?.value;
 		if (isNode(value)) {
 			collectTypeBindings(value, visitorKeys, bindingsByName, aliases);
 			continue;

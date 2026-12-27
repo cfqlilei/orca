@@ -62,7 +62,15 @@ const parentOid = 'b'.repeat(40)
 function editorOpenDiff(answer?: unknown) {
   const runtimeRpc = vi.fn().mockResolvedValue(answer)
   const openDiff = vi.fn(async () => {})
-  const services = {
+  const services: PluginHostServices = {
+    resolveActiveWorktreeContext: vi.fn(),
+    listWorktreeTerminals: vi.fn(),
+    listAgentStatuses: vi.fn(),
+    sendTerminalText: vi.fn(),
+    dispatchPluginNotification: vi.fn(),
+    storage: { get: vi.fn(), set: vi.fn(), delete: vi.fn(), keys: vi.fn() },
+    secrets: { get: vi.fn(), set: vi.fn(), delete: vi.fn(), protection: vi.fn() },
+    settings: { getAll: vi.fn(), set: vi.fn() },
     runtimeRpc,
     renderer: {
       openDiff,
@@ -70,7 +78,7 @@ function editorOpenDiff(answer?: unknown) {
       runAction: vi.fn(),
       openFolderWorkspace: vi.fn()
     }
-  } as unknown as PluginHostServices
+  }
   const ctx: PluginHostMethodContext = {
     pluginId: 'plugin-1',
     surface: 'worker',

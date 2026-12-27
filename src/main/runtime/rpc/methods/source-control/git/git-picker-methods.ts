@@ -1,4 +1,5 @@
 import {
+  GitRefs,
   GitRepoPage,
   GitBranchPage,
   GitGraphContext
@@ -30,7 +31,9 @@ async function readRefs(runtime: PickerRuntime, params: { worktree: string; repo
     ),
     runtime.getRuntimeGitStatus(params.worktree, { includeUpstreamStatus: true }, params.repoPath)
   ])
-  if (status.readError) throw new Error(status.readError)
+  if (status.readError) {
+    throw new Error(status.readError)
+  }
   const branch = status.branch?.replace(/^refs\/heads\//, '') ?? ''
   const upstream = status.upstreamStatus
   return {
@@ -74,7 +77,7 @@ export async function repoPage(
     (row) => row.relPath,
     (row) => {
       const suffix = row.relPath || (zh ? '工作树根' : 'workspace root')
-      return zh ? row.name + '（' + suffix + '）' : row.name + ' (' + suffix + ')'
+      return zh ? `${row.name}（${suffix}）` : `${row.name} (${suffix})`
     },
     snapshot.revision
   )
@@ -90,7 +93,7 @@ export async function branchPage(
     snapshot.rows.items,
     params,
     (row) => row.name,
-    (row) => (row.isHead ? row.name + ' · HEAD' : row.name),
+    (row) => (row.isHead ? `${row.name} · HEAD` : row.name),
     snapshot.revision
   )
 }
@@ -120,6 +123,14 @@ export async function graphContext(
 
 /** 运行端先检索再分页，远程调用只返回窗口数据。 */
 export const GIT_PICKER_METHODS = [
+  defineMethod({
+    name: 'git.refs',
+    permission: 'workspace',
+    share: 'not-shared',
+    params: GitRefs,
+    handler: async (params, { runtime }) =>
+      runtime.getRuntimeGitRefs(params.worktree, params.query, params.repoPath)
+  }),
   defineMethod({
     name: 'git.repoPage',
     permission: 'workspace',

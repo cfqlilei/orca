@@ -62,6 +62,10 @@ function seedWorkspace(initialTitle = 'Initial terminal') {
     worktreesByRepo: { [TEST_REPO.id]: [worktree] },
     settings: {
       ...getDefaultSettings('/synthetic'),
+      agentLaunchPresets: [
+        { id: 'claude', agent: 'claude' },
+        { id: 'codex', agent: 'codex' }
+      ],
       nativeChatProviders: {}
     },
     activeWorktreeId: worktree.id,

@@ -67,7 +67,7 @@ it('授权快照保留完整命令，批量显隐后仍可保存，换主机不�
     undefined,
     expect.objectContaining({ expectedEnvironmentPairingRevision: 42 })
   )
-  fireEvent.click(screen.getByText('全部停用'))
+  fireEvent.click(screen.getByText('Disable all'))
   const hidden = { ...item, hidden: true }
   await waitFor(() =>
     expect(write).toHaveBeenCalledWith(
@@ -76,7 +76,7 @@ it('授权快照保留完整命令，批量显隐后仍可保存，换主机不�
       expect.anything()
     )
   )
-  fireEvent.click(screen.getByText('全部启用'))
+  fireEvent.click(screen.getByText('Enable all'))
   await waitFor(() =>
     expect(write).toHaveBeenLastCalledWith(
       expect.anything(),
@@ -85,7 +85,7 @@ it('授权快照保留完整命令，批量显隐后仍可保存，换主机不�
     )
   )
   view.rerender(panel('two'))
-  await screen.findByText('智能体启动配置')
+  await screen.findByText('Agent launch presets')
   expect(screen.queryByText('独立配置')).toBeNull()
 })
 
@@ -94,11 +94,11 @@ it('旧服务不请求完整命令，授权失败仍可使用基础设置', asyn
     .mockResolvedValueOnce({ ...settings, presetsSupported: undefined })
     .mockResolvedValueOnce(settings)
   const view = render(panel('old'))
-  await screen.findByText(/请更新远程服务/)
+  await screen.findByText(/Update the remote service/)
   expect(rpc).not.toHaveBeenCalled()
   rpc.mockRejectedValueOnce(new Error('denied'))
   view.rerender(panel('denied'))
-  await screen.findByText(/智能体启动配置读取失败/)
+  await screen.findByText(/Could not load agent launch presets/)
   expect(screen.getByText('检测列表')).toBeTruthy()
   expect(screen.queryByText('独立配置')).toBeNull()
 })
@@ -109,12 +109,12 @@ it('保存失败保留编辑中的启动命令，重试成功后关闭', async (
   write.mockRejectedValueOnce(new Error('failed')).mockResolvedValueOnce(settings)
   render(panel('one'))
   await screen.findByText('独立配置')
-  fireEvent.click(screen.getAllByLabelText('编辑')[0])
+  fireEvent.click(screen.getAllByLabelText('Edit')[0])
   const input = await screen.findByDisplayValue('cli')
   fireEvent.change(input, { target: { value: 'other-cli' } })
-  fireEvent.click(screen.getByText('保存'))
+  fireEvent.click(screen.getByText('Save'))
   await waitFor(() => expect(write).toHaveBeenCalledTimes(1))
   expect(screen.getByDisplayValue('other-cli')).toBeTruthy()
-  fireEvent.click(screen.getByText('保存'))
+  fireEvent.click(screen.getByText('Save'))
   await waitFor(() => expect(screen.queryByDisplayValue('other-cli')).toBeNull())
 })

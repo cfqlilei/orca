@@ -57,13 +57,6 @@ const terminalSendTextParams = z.strictObject({
   text: z.string().min(1).max(PANEL_ACTION_TEXT_MAX_LENGTH),
   enter: z.boolean().default(false)
 })
-const terminalSendTextResult = z.object({ accepted: z.boolean() })
-
-const notificationsShowParams = z.strictObject({
-  title: z.string().min(1).max(120),
-  body: z.string().max(1000).optional()
-})
-const notificationsShowResult = z.object({ delivered: z.boolean() })
 
 export {
   PLUGIN_STORAGE_KEY_LIMIT,
@@ -113,7 +106,6 @@ const filesSaveAsParams = z.strictObject({
   data: saveAsDataSchema
 })
 /** The chosen path never reaches the plugin; a cancelled dialog is a result, not an error. */
-const filesSaveAsResult = z.object({ status: z.enum(['saved', 'cancelled']) })
 
 export function isPluginExternalUrl(url: string): boolean {
   try {
@@ -145,7 +137,7 @@ export const PLUGIN_HOST_API = {
     // Why: text plus Enter runs shell commands (local or SSH), so only full-access workers get it.
     surfaces: WORKER_ONLY,
     params: terminalSendTextParams,
-    result: terminalSendTextResult
+    result: z.object({ accepted: z.boolean() })
   }),
   'notifications.show': spec({
     summary: 'Shows a desktop notification.',
@@ -154,8 +146,11 @@ export const PLUGIN_HOST_API = {
     capability: 'notifications:show',
     mutation: true,
     surfaces: ALL_SURFACES,
-    params: notificationsShowParams,
-    result: notificationsShowResult
+    params: z.strictObject({
+      title: z.string().min(1).max(120),
+      body: z.string().max(1000).optional()
+    }),
+    result: z.object({ delivered: z.boolean() })
   }),
   'storage.get': spec({
     summary: "Reads a JSON value from the plugin's private store; null when absent.",
@@ -290,7 +285,7 @@ export const PLUGIN_HOST_API = {
     mutation: true,
     surfaces: FRAMES_ONLY,
     params: filesSaveAsParams,
-    result: filesSaveAsResult
+    result: z.object({ status: z.enum(['saved', 'cancelled']) })
   }),
   ...PLUGIN_PANEL_BRIDGE_API,
   ...PLUGIN_WORKER_ACTIONS_API,

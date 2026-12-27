@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Copy, Pencil, Plus, Trash2 } from 'lucide-react'
+import { Plus } from 'lucide-react'
 import { AgentIcon } from '@/components/agent/icons/AgentIcon'
 import { Button } from '@/components/ui/button'
 import {
@@ -19,7 +19,7 @@ import {
   SelectValue
 } from '@/components/ui/select'
 import { Switch } from '@/components/ui/switch'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
+import { AgentLaunchPresetActions } from './AgentLaunchPresetActions'
 import { useTranslate } from '@/i18n/use-translate'
 import {
   getAgentCatalog,
@@ -60,12 +60,19 @@ export function AgentLaunchPresets({
   installed: AgentCatalogEntry[]
   rowProps: (agent: AgentCatalogEntry, installed: boolean) => AgentCatalogRowProps
 }) {
+  const t = useTranslate()
   if (typeof editor === 'string') {
     return (
       <p className="text-sm text-muted-foreground">
         {editor === 'failed'
-          ? '智能体启动配置读取失败，请刷新重试。'
-          : '请更新远程服务后管理智能体启动配置。'}
+          ? t(
+              'settings.agents.presets.failed',
+              'Could not load agent launch presets. Refresh to try again.'
+            )
+          : t(
+              'settings.agents.presets.upgrade',
+              'Update the remote service to manage agent launch presets.'
+            )}
       </p>
     )
   }
@@ -104,9 +111,8 @@ function PresetList({
       setEditor(undefined)
     } catch {
       // 保存方负责显示错误，保留当前草稿供重试。
-    } finally {
-      setSaving(false)
     }
+    setSaving(false)
   }
   const setHidden = (hidden: boolean, id?: string) =>
     save((current) => setAgentLaunchPresetsHidden(current, hidden, id))
@@ -119,7 +125,7 @@ function PresetList({
         settings,
         source,
         createNonSecureContextUuid(),
-        `${label(source)} 副本`
+        t('settings.agents.presets.duplicateName', '{{name}} copy', { name: label(source) })
       )
     })
   const initial = installed[0] ?? catalog[0]
@@ -130,7 +136,7 @@ function PresetList({
     draft && isValidAgentLaunchPresetCommand(draft.command?.trim() ?? '', draft.args ?? '')
   return (
     <SettingsGroup
-      title="智能体启动配置"
+      title={t('settings.agents.presets.title', 'Agent launch presets')}
       wrapAction
       action={
         <div className="flex flex-wrap items-center gap-1">
@@ -140,7 +146,7 @@ function PresetList({
             disabled={saving || !items.some((item) => item.hidden)}
             onClick={() => void setHidden(false)}
           >
-            全部启用
+            {t('settings.agents.presets.enableAll', 'Enable all')}
           </Button>
           <Button
             size="xs"
@@ -148,7 +154,7 @@ function PresetList({
             disabled={saving || !items.some((item) => !item.hidden)}
             onClick={() => void setHidden(true)}
           >
-            全部停用
+            {t('settings.agents.presets.disableAll', 'Disable all')}
           </Button>
           <Button
             disabled={saving}
@@ -157,17 +163,20 @@ function PresetList({
             onClick={() => create({ id: initial.id, agent: initial.id })}
           >
             <Plus />
-            新增智能体
+            {t('settings.agents.presets.add', 'Add agent')}
           </Button>
         </div>
       }
     >
       <div className="flex items-center gap-4 py-2 text-xs text-muted-foreground">
-        <span className="flex-1 pl-7">智能体名称</span>
-        <span className="w-9 text-center">显示</span>
-        <span className="w-24 text-center">操作</span>
+        <span className="flex-1 pl-7">{t('settings.agents.presets.name', 'Agent name')}</span>
+        <span className="w-9 text-center">{t('settings.agents.presets.show', 'Show')}</span>
+        <span className="w-24 text-center">{t('settings.agents.presets.actions', 'Actions')}</span>
       </div>
-      <SettingsGroupScrollRows rowCount={items.length} label="智能体启动配置">
+      <SettingsGroupScrollRows
+        rowCount={items.length}
+        label={t('settings.agents.presets.title', 'Agent launch presets')}
+      >
         <SortableAccountRows
           accounts={items}
           t={t}
@@ -192,28 +201,20 @@ function PresetList({
                 <span className="truncate text-sm">{label(item)}</span>
               </div>
               <Switch
-                aria-label={`显示 ${label(item)}`}
+                aria-label={t('settings.agents.presets.showName', 'Show {{name}}', {
+                  name: label(item)
+                })}
                 disabled={saving}
                 checked={!item.hidden}
                 onCheckedChange={(shown) => void setHidden(!shown, item.id)}
               />
-              <div className="flex w-24">
-                <Action title="编辑" onClick={() => setEditor({ action: 'edit', item })}>
-                  <Pencil />
-                </Action>
-                <Action title="复制" onClick={() => create(item)}>
-                  <Copy />
-                </Action>
-                {item.id !== item.agent && (
-                  <Action
-                    title="删除"
-                    destructive
-                    onClick={() => setEditor({ action: 'delete', item })}
-                  >
-                    <Trash2 />
-                  </Action>
-                )}
-              </div>
+              <AgentLaunchPresetActions
+                onEdit={() => setEditor({ action: 'edit', item })}
+                onCopy={() => create(item)}
+                onDelete={
+                  item.id !== item.agent ? () => setEditor({ action: 'delete', item }) : undefined
+                }
+              />
             </div>
           )}
         />
@@ -231,23 +232,30 @@ function PresetList({
             <DialogHeader>
               <DialogTitle>
                 {editor.action === 'delete'
-                  ? '删除启动配置'
+                  ? t('settings.agents.presets.deleteTitle', 'Delete launch preset')
                   : editor.action === 'new'
-                    ? '新增智能体'
-                    : '编辑智能体'}
+                    ? t('settings.agents.presets.add', 'Add agent')
+                    : t('settings.agents.presets.editTitle', 'Edit agent')}
               </DialogTitle>
               <DialogDescription>
                 {editor.action === 'delete'
-                  ? `确认删除“${label(draft)}”？已启动的会话不受影响。`
+                  ? t(
+                      'settings.agents.presets.confirm',
+                      'Delete “{{name}}”? Running sessions will not be affected.',
+                      { name: label(draft) }
+                    )
                   : draft.id === draft.agent
                     ? label(draft)
-                    : '启动参数独立保存，后续不会跟随基础智能体变更。'}
+                    : t(
+                        'settings.agents.presets.independent',
+                        'Launch arguments are saved separately and will not change when the base agent changes.'
+                      )}
               </DialogDescription>
             </DialogHeader>
             {editor.action === 'delete' ? (
               <DialogFooter>
                 <Button variant="outline" onClick={close}>
-                  取消
+                  {t('settings.agents.presets.cancel', 'Cancel')}
                 </Button>
                 <Button
                   variant="destructive"
@@ -256,7 +264,7 @@ function PresetList({
                     void save((current) => current.filter((item) => item.id !== draft.id))
                   }
                 >
-                  删除
+                  {t('settings.agents.presets.delete', 'Delete')}
                 </Button>
               </DialogFooter>
             ) : draft.id === draft.agent ? (
@@ -275,7 +283,7 @@ function PresetList({
             ) : (
               <>
                 <label className="space-y-1 text-sm">
-                  显示名称
+                  {t('settings.agents.presets.displayName', 'Display name')}
                   <Input
                     value={draft.name}
                     onChange={(event) =>
@@ -293,8 +301,8 @@ function PresetList({
                     }
                   }}
                 >
-                  <SelectTrigger aria-label="基础智能体">
-                    基础智能体
+                  <SelectTrigger aria-label={t('settings.agents.presets.base', 'Base agent')}>
+                    {t('settings.agents.presets.base', 'Base agent')}
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -306,7 +314,7 @@ function PresetList({
                   </SelectContent>
                 </Select>
                 <label className="space-y-1 text-sm">
-                  启动命令
+                  {t('settings.agents.presets.command', 'Launch command')}
                   <Input
                     variant="code"
                     value={draft.command ?? ''}
@@ -316,7 +324,7 @@ function PresetList({
                   />
                 </label>
                 <label className="space-y-1 text-sm">
-                  启动参数
+                  {t('settings.agents.presets.args', 'Launch arguments')}
                   <Input
                     variant="code"
                     value={draft.args ?? ''}
@@ -327,14 +335,22 @@ function PresetList({
                 </label>
                 {!validCommand && (
                   <p role="alert" className="text-sm text-destructive">
-                    请检查启动命令和参数引号。
+                    {t(
+                      'settings.agents.presets.invalid',
+                      'Check the launch command and the quotes around arguments.'
+                    )}
                   </p>
                 )}
                 {draft.args?.includes('--dangerously-skip-permissions') && (
-                  <p className="text-sm text-destructive">该配置会跳过权限确认，仅用于可信环境。</p>
+                  <p className="text-sm text-destructive">
+                    {t(
+                      'settings.agents.presets.warning',
+                      'This preset skips permission prompts. Use it only in trusted environments.'
+                    )}
+                  </p>
                 )}
                 <label className="flex items-center gap-2 text-sm">
-                  显示
+                  {t('settings.agents.presets.show', 'Show')}
                   <Switch
                     checked={!draft.hidden}
                     onCheckedChange={(shown) =>
@@ -344,7 +360,7 @@ function PresetList({
                 </label>
                 <DialogFooter>
                   <Button variant="outline" onClick={close}>
-                    取消
+                    {t('settings.agents.presets.cancel', 'Cancel')}
                   </Button>
                   <Button
                     disabled={saving || !draft.name?.trim() || !validCommand}
@@ -365,7 +381,7 @@ function PresetList({
                         : change(item))
                     }}
                   >
-                    保存
+                    {t('settings.agents.presets.save', 'Save')}
                   </Button>
                 </DialogFooter>
               </>
@@ -374,37 +390,5 @@ function PresetList({
         </Dialog>
       )}
     </SettingsGroup>
-  )
-}
-
-/** 悬停提示和键盘读屏共用同一操作名称。 */
-function Action({
-  title,
-  onClick,
-  destructive,
-  children
-}: {
-  title: string
-  onClick: () => void
-  destructive?: boolean
-  children: React.ReactNode
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger asChild>
-        <Button
-          type="button"
-          size="icon-sm"
-          variant={destructive ? 'ghost-muted-destructive' : 'ghost'}
-          aria-label={title}
-          onClick={onClick}
-        >
-          {children}
-        </Button>
-      </TooltipTrigger>
-      <TooltipContent side="top" sideOffset={4}>
-        {title}
-      </TooltipContent>
-    </Tooltip>
   )
 }

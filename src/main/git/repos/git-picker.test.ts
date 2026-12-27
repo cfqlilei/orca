@@ -2,7 +2,7 @@ import { expect, it } from 'vitest'
 import { pickerPage, projectBranches } from './git-picker'
 
 it('filters before slicing and anchors selection without duplicating boundary rows', () => {
-  const rows = Array.from({ length: 111 }, (_, i) => ({ name: 'repo-' + i }))
+  const rows = Array.from({ length: 111 }, (_, i) => ({ name: `repo-${i}` }))
   const page = { offset: 0, limit: 30, query: '' }
   const key = (item: { name: string }) => item.name
   expect(pickerPage(rows, page, key, key, 'v').items).toEqual(rows.slice(0, 30))

@@ -91,23 +91,16 @@ function typesHaveSameSyntax(
 
 function isDefinitelyObjectType(type: ESTree.TSType): boolean {
   const unwrapped = unwrapTypeParentheses(type);
-  switch (unwrapped.type) {
-    case "TSArrayType":
-    case "TSConstructorType":
-    case "TSFunctionType":
-    case "TSMappedType":
-    case "TSObjectKeyword":
-    case "TSTupleType":
-      return true;
-    case "TSTypeLiteral":
-      return unwrapped.members.length > 0;
-    case "TSIntersectionType":
-      return unwrapped.types.every(isDefinitelyObjectType);
-    case "TSTypeOperator":
-      return unwrapped.operator === "readonly" && isDefinitelyObjectType(unwrapped.typeAnnotation);
-    default:
-      return false;
+  if (unwrapped.type === "TSTypeLiteral") {
+    return unwrapped.members.length > 0;
   }
+  if (unwrapped.type === "TSIntersectionType") {
+    return unwrapped.types.every(isDefinitelyObjectType);
+  }
+  if (unwrapped.type === "TSTypeOperator") {
+    return unwrapped.operator === "readonly" && isDefinitelyObjectType(unwrapped.typeAnnotation);
+  }
+  return ["TSArrayType", "TSConstructorType", "TSFunctionType", "TSMappedType", "TSObjectKeyword", "TSTupleType"].includes(unwrapped.type);
 }
 
 function isDefinitelyNarrowerRecordType(type: ESTree.TSType): boolean {
