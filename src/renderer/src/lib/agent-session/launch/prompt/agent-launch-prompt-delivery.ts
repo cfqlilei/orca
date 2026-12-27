@@ -29,6 +29,8 @@ export function deliverLaunchPromptToAgentTab(args: {
   submit: boolean
   forcePaste: boolean
   timeoutMs?: number
+  /** 手动取消仅在首个写入开始之前有效。 */
+  pendingAnnotation?: { signal: AbortSignal; dismiss: () => void }
   beforePaste?: () => boolean
   onTimeout?: () => void
   onAgentExited?: () => void
@@ -83,6 +85,8 @@ export function deliverLaunchPromptToAgentTab(args: {
     onTimeout,
     onAgentExited: args.onAgentExited,
     onUnconfirmedDelivery,
+    pendingAnnotation: args.pendingAnnotation?.signal,
+    onPasteStarted: args.pendingAnnotation?.dismiss,
     beforePaste: args.beforePaste,
     ...(launchPty ? { launchPty } : {})
   }).then(

@@ -23,3 +23,33 @@ export function notifyAgentLaunchPromptNotSent(agent: TuiAgent, content?: string
     }
   })
 }
+
+// 2026-12-27 陈凤庆：慢启动时保持注释占用，写入开始后不再接受取消。
+export function waitForCodexAnnotation() {
+  const controller = new AbortController()
+  let waiting = true
+  const toastId = toast.loading(
+    translate('components.native-chat.status.waitingFor', 'Waiting for {{agent}}…', {
+      agent: 'Codex'
+    }),
+    {
+      dismissible: false,
+      closeButton: false,
+      action: {
+        label: translate('common.cancel', 'Cancel'),
+        onClick: () => {
+          if (waiting) {
+            controller.abort()
+          }
+        }
+      }
+    }
+  )
+  const dismiss = (): void => {
+    if (waiting) {
+      waiting = false
+      toast.dismiss(toastId)
+    }
+  }
+  return { signal: controller.signal, dismiss }
+}

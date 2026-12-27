@@ -12,6 +12,8 @@ export async function deliverCreatedWebRuntimeAgentSessionPrompt(
   args: {
     agent: TuiAgent
     rendererTabId?: string
+    /** 本次浏览器注释的等待生命周期，仅由启动方管理。 */
+    pendingAnnotation?: Parameters<typeof deliverLaunchPromptToAgentTab>[0]['pendingAnnotation']
     beforePaste?: () => boolean
     onUnconfirmedDelivery?: () => void
     launchPty?: Promise<string | null>
@@ -37,6 +39,7 @@ export async function deliverCreatedWebRuntimeAgentSessionPrompt(
       agent: args.agent,
       submit: args.submitPrompt === true,
       forcePaste: args.forcePromptPaste === true,
+      pendingAnnotation: args.pendingAnnotation,
       beforePaste: args.beforePaste,
       onUnconfirmedDelivery: args.onUnconfirmedDelivery,
       launchPty: args.launchPty

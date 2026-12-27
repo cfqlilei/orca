@@ -15,7 +15,8 @@ export function waitForAgentDraftInputReady(
   ptyId: string,
   timeoutMs: number,
   readySignal: DraftPasteReadySignal,
-  owner?: RemotePtyOwner
+  owner?: RemotePtyOwner,
+  pendingAnnotation?: AbortSignal
 ): Promise<boolean | null> {
   return new Promise((resolve) => {
     let settled = false
@@ -39,9 +40,17 @@ export function waitForAgentDraftInputReady(
       if (graceTimer !== null) {
         window.clearTimeout(graceTimer)
       }
+      pendingAnnotation?.removeEventListener('abort', cancel)
       unsubscribe?.()
       resolve(value)
     }
+
+    const cancel = (): void => finish(null)
+    if (pendingAnnotation?.aborted) {
+      cancel()
+      return
+    }
+    pendingAnnotation?.addEventListener('abort', cancel, { once: true })
 
     const armQuietTimer = (): void => {
       if (quietTimer !== null) {
@@ -51,7 +60,16 @@ export function waitForAgentDraftInputReady(
     }
 
     const observeData = (data: string): void => {
-      const { ready, armQuietTimer: shouldArm, readyAfterMs } = scanner.observe(data)
+      const {
+        ready,
+        composerExited,
+        armQuietTimer: shouldArm,
+        readyAfterMs
+      } = scanner.observe(data)
+      if (pendingAnnotation && composerExited) {
+        finish(null)
+        return
+      }
       if (ready) {
         finish(true)
         return
@@ -85,7 +103,8 @@ export function waitForAgentDraftInputReady(
       replayPreHandlerPtyData(ptyId, observeData)
     }
 
-    if (!settled) {
+    // 2026-12-27 陈凤庆：远程注释等待有效输入信号，取消或订阅结束仍会立即释放。
+    if (!settled && !pendingAnnotation) {
       // A pending grace means the box was seen: take it, as the box rule would have.
       hardTimer = window.setTimeout(() => finish(graceTimer !== null), timeoutMs)
     }

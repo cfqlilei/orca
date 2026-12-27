@@ -45,6 +45,7 @@ export function ReviewNotesSendMenuContent({
   placement,
   promptDelivery = 'submit-after-ready',
   launchSource = 'notes_send',
+  browserAnnotation,
   canSendPrompt,
   onPromptDelivered,
   onPromptHandedOff,
@@ -59,6 +60,8 @@ export function ReviewNotesSendMenuContent({
   /** 'add-to-chat' puts the prompt where the picked or new agent takes input, never sending it. */
   mode?: 'send' | 'add-to-chat'
   promptDelivery?: 'auto-submit' | 'draft' | 'submit-after-ready'
+  /** 只有浏览器注释允许在新建远程 Codex 时持续等待。 */
+  browserAnnotation?: true
   launchSource?: LaunchSource
   canSendPrompt?: () => boolean
   onPromptDelivered?: () => void
@@ -197,6 +200,7 @@ export function ReviewNotesSendMenuContent({
         prompt={prompt}
         promptDelivery={mode === 'add-to-chat' ? 'draft' : promptDelivery}
         launchSource={launchSource}
+        browserAnnotation={browserAnnotation}
         canSendPrompt={canSendPrompt}
         onPromptDelivered={onPromptDelivered}
         onPromptDeliveryUnconfirmed={onUnconfirmed}

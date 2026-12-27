@@ -30,11 +30,14 @@ import type { LaunchAgentStartupPromptPlan } from '../prompt/launch-agent-startu
 import type { Tab } from '../../../../../../shared/workspace-layout/tab-groups/tab-types'
 import type { AgentStartupShell } from '../../../../../../shared/agent-launch/startup/tui-agent-startup-shell'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
+import { waitForCodexAnnotation } from '../prompt/agent-launch-prompt-failure-notice'
 import { translate } from '@/i18n/i18n'
 import type { AgentTerminalLaunchCompletion } from '@/lib/agent-session/launch/structured-agent-session-launch-admission'
 
 /** Paired web tabs are host-owned; never create a local tab, and return tabId:null. */
 export async function launchAgentInWebHostTab(args: {
+  /** 只有浏览器注释允许在新建远程 Codex 时持续等待。 */
+  browserAnnotation?: true
   presetId?: string
   agent: TuiAgent
   worktreeId: string
@@ -82,6 +85,7 @@ export async function launchAgentInWebHostTab(args: {
     ? lastVerifiedRuntimeStatus(readRuntimeHostStatusEntry(environmentId))?.runtimeId
     : undefined
   let legacyPreparationCancelled = false
+  let windowsHost: boolean
   let startup: LaunchAgentStartupPromptPlan
   let launch: CreateWebRuntimeSessionTerminalOnHostArgs
   try {
@@ -108,6 +112,8 @@ export async function launchAgentInWebHostTab(args: {
       ? lastVerifiedRuntimeStatus(readRuntimeHostStatusEntry(environmentId))
       : undefined
     const platform = args.launchPlatform ?? hostStatus?.hostPlatform
+    // Windows 远端无法提供持续等待所需的前台进程证据，沿用原有限时路径。
+    windowsHost = (hostStatus?.hostPlatform ?? args.launchPlatform) === 'win32'
     startup = planHostedAgentPrompt(agent, prompt, promptDelivery, {
       ...hostedAgentPromptHostFacts(platform, hostStatus?.terminalWindowsShell),
       ...(args.launchShell ? { shell: args.launchShell } : {}),
@@ -250,17 +256,34 @@ export async function launchAgentInWebHostTab(args: {
   if (args.isCancelled?.()) {
     return { delivered: false, failureNotified: false, outcome: created.outcome }
   }
-  const promptDelivered =
+  const pending =
+    args.browserAnnotation &&
+    !windowsHost &&
+    agent === 'codex' &&
+    promptDelivery === 'submit-after-ready' &&
     hasPrompt &&
-    !args.isCancelled?.() &&
-    (await deliverCreatedWebRuntimeAgentSessionPrompt(created, {
-      agent,
-      beforePaste: () => !args.isCancelled?.(),
-      onUnconfirmedDelivery: args.onPromptDeliveryUnconfirmed,
-      ...hostedAgentPromptDelivery(startup, prompt, promptDelivery)
-    }))
-  if (args.isCancelled?.()) {
-    return { delivered: false, failureNotified: false, outcome: created.outcome }
+    environmentId &&
+    created.outcome.status === 'created'
+      ? waitForCodexAnnotation()
+      : undefined
+  let promptDelivered = false
+  try {
+    promptDelivered =
+      hasPrompt &&
+      !args.isCancelled?.() &&
+      (await deliverCreatedWebRuntimeAgentSessionPrompt(created, {
+        agent,
+        beforePaste: () => !args.isCancelled?.(),
+        pendingAnnotation: pending,
+        onUnconfirmedDelivery: args.onPromptDeliveryUnconfirmed,
+        ...hostedAgentPromptDelivery(startup, prompt, promptDelivery)
+      }))
+  } finally {
+    pending?.dismiss()
+  }
+  const cancelledByUser = pending?.signal.aborted === true
+  if (cancelledByUser || args.isCancelled?.()) {
+    return { delivered: false, failureNotified: cancelledByUser, outcome: created.outcome }
   }
   return completeWebHostAgentLaunch({
     ...args,
