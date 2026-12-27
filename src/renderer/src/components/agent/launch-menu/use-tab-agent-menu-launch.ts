@@ -32,6 +32,8 @@ export type QuickLaunchAgentMenuItemsProps = {
   prompt?: string
   /** Use non-default modes for generated context that must not become shell syntax. */
   promptDelivery?: 'auto-submit' | 'draft' | 'submit-after-ready'
+  /** 只有浏览器注释允许在新建远程 Codex 时持续等待。 */
+  browserAnnotation?: true
   /** Default launch telemetry to tab_bar_quick_launch. */
   launchSource?: LaunchSource
   canSendPrompt?: () => boolean
@@ -54,6 +56,7 @@ export function useTabAgentMenuLaunch({
   onFocusTerminal,
   prompt,
   promptDelivery,
+  browserAnnotation,
   launchSource,
   canSendPrompt,
   onPromptDelivered,
@@ -112,6 +115,7 @@ export function useTabAgentMenuLaunch({
         // A caller's prompt (notes) owns the launch; otherwise the picker panel's typed one.
         ...(prompt !== undefined ? { prompt } : draft?.prompt ? { prompt: draft.prompt } : {}),
         ...(promptDelivery !== undefined ? { promptDelivery } : {}),
+        ...(browserAnnotation ? { browserAnnotation } : {}),
         ...(launchSource !== undefined ? { launchSource } : {}),
         ...(onPromptDelivered !== undefined ? { onPromptDelivered } : {}),
         ...(onPromptDeliveryUnconfirmed ? { onPromptDeliveryUnconfirmed } : {}),
@@ -157,6 +161,7 @@ export function useTabAgentMenuLaunch({
       onFocusTerminal,
       prompt,
       promptDelivery,
+      browserAnnotation,
       launchSource,
       canSendPrompt,
       onPromptDelivered,

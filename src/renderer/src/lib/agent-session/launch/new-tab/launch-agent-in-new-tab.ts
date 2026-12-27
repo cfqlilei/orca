@@ -185,6 +185,7 @@ function openAgentInNewTab(
       return null
     }
     const webHostDelivery = launchAgentInWebHostTab({
+      browserAnnotation: args.browserAnnotation,
       presetId: args.presetId,
       agent,
       worktreeId,

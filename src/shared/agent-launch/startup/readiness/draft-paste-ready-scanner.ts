@@ -63,7 +63,7 @@ type DraftPasteReadySignalSpec = {
 type StructuralSignal = 'opencode-agent-row' | 'codex-composer-prompt'
 const STRUCTURAL_SCANNERS: Record<
   StructuralSignal,
-  () => { observe: (data: string) => { ready: boolean; readyAfterMs?: number | null } }
+  () => { observe: (data: string) => Omit<DraftPasteReadyScanResult, 'armQuietTimer'> }
 > = {
   'opencode-agent-row': createOpenCodeAgentRowScanner,
   'codex-composer-prompt': createCodexComposerReadyScanner
@@ -142,6 +142,8 @@ export function draftPasteReadySignalHasMarker(readySignal: DraftPasteReadySigna
 export type DraftPasteReadyScanResult = {
   /** The agent-specific ready signal fired — caller should deliver the paste now. */
   ready: boolean
+  /** 本包撤销了已观察到的全屏输入区，即使同包出现新输入区也不能沿用旧注释。 */
+  composerExited?: true
   /** Caller should (re)arm the quiet-window fallback timer for this chunk. */
   armQuietTimer: boolean
   /** Ready after this many ms unless the signal fires first; null withdraws an armed one. */

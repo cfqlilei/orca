@@ -1,3 +1,5 @@
+import { isAgentForegroundProcess } from '../../../../../../shared/agent-status/process/agent-process-recognition'
+import { inspectRuntimeTerminalProcess } from '@/runtime/hosted-terminals/inspection/runtime-terminal-process-inspection'
 import type { TuiAgent } from '../../../../../../shared/agent-launch/catalog/tui-agent'
 import type { TerminalInputKind } from '../../../../../../shared/terminal/input/terminal-input-kind'
 import { TUI_AGENT_CONFIG } from '../../../../../../shared/agent-launch/catalog/tui-agent-config'
@@ -19,6 +21,7 @@ import {
   waitForAgentPasteEnterDelay
 } from './agent-paste-enter-delay'
 import {
+  isAgentDraftPtyBound,
   waitForAgentDraftInputReadyOnTab,
   waitForAgentOnPty,
   waitForDraftPty,
@@ -46,6 +49,10 @@ export async function pasteDraftWhenAgentReady(args: {
   onUnconfirmedDelivery?: () => void
   /** The launch pane's PTY once its spawn says the agent started there; null when it didn't. */
   launchPty?: Promise<string | null>
+  /** 只允许已选定的浏览器注释在远程终端等待期间取消。 */
+  pendingAnnotation?: AbortSignal
+  /** 首次写入前关闭取消入口，提交阶段不可撤销。 */
+  onPasteStarted?: () => void
   beforePaste?: () => boolean
 }): Promise<boolean> {
   const { tabId, content, agent, submit, forcePaste, timeoutMs, onTimeout, onUnconfirmedDelivery } =
@@ -65,6 +72,7 @@ export async function pasteDraftWhenAgentReady(args: {
     spawnTimeoutMs: PTY_SPAWN_TIMEOUT_MS,
     readinessTimeoutMs,
     readySignal,
+    pendingAnnotation: args.pendingAnnotation,
     ...(args.launchPty ? { launchPty: args.launchPty } : {})
   })
   // Why: a pane that didn't start is the caller's own outcome to report, not a readiness timeout.
@@ -102,6 +110,15 @@ export async function pasteDraftWhenAgentReady(args: {
   return await sendBracketedPasteToAgent({
     ptyId,
     owner: readiness.owner,
+    beginAnnotationPaste: args.pendingAnnotation
+      ? () => {
+          if (args.pendingAnnotation?.aborted || !isAgentDraftPtyBound(tabId, ptyId)) {
+            return false
+          }
+          args.onPasteStarted?.()
+          return true
+        }
+      : undefined,
     content,
     submit: submit === true,
     agent,
@@ -189,6 +206,8 @@ async function sendBracketedPasteToAgent(args: {
   agent?: TuiAgent
   inputKind: TerminalInputKind
   beforePaste?: () => boolean | Promise<boolean>
+  /** 等待锁和启动钩子完成后同步核实注释能否写入。 */
+  beginAnnotationPaste?: () => boolean
 }): Promise<boolean> {
   const { ptyId, agent, inputKind, owner } = args
   const write = (data: string) => sendRuntimePtyInputVerified(ptyId, data, inputKind, { owner })
@@ -202,6 +221,19 @@ async function sendBracketedPasteToAgent(args: {
       const evaluated = await evaluateLaunchDraftBeforePaste(args)
       if (!evaluated.allowed) {
         return false
+      }
+      if (args.beginAnnotationPaste) {
+        // 终端仍存活时前台也可能已回到 shell。异步核验后再同步锁定本次写入。
+        const { foregroundProcessEvidence: evidence } = await inspectRuntimeTerminalProcess(ptyId)
+        if (
+          !owner?.isCurrent() ||
+          evidence?.verdict !== 'live' ||
+          evidence.ptyId !== owner.terminal ||
+          !isAgentForegroundProcess(evidence.processName, 'codex') ||
+          !args.beginAnnotationPaste()
+        ) {
+          return false
+        }
       }
       const pastedBytes = await sendAgentDraftPasteContentNow(
         ptyId,

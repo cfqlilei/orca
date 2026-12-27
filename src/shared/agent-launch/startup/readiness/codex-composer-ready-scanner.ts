@@ -3,13 +3,16 @@ import { createProgramStatusOscScanner } from '../../../program-status/osc-scann
 
 /** The fullscreen loading frame has a composer too; only the live chat paints its footer or reports idle. */
 export function createCodexComposerReadyScanner(): {
-  observe: (data: string) => { ready: boolean }
+  observe: (data: string) => { ready: boolean; composerExited?: true }
 } {
   let bracketedPaste = false
   let altScreen = false
   let leftAltScreen = false
   let synchronized = false
   let sawSynchronizedFrame = false
+  // 2026-12-27 陈凤庆：退出时可能先关闭粘贴再离开备用屏，跨包保留原输入区归属。
+  let fullscreenPromptSeen = false
+  let composerExited = false
   let promptSeen = false
   let promptRow: number | null = null
   let footerRow: number | null = null
@@ -42,6 +45,10 @@ export function createCodexComposerReadyScanner(): {
               resetLayout()
             }
           } else if (mode === '1049') {
+            if (!set && altScreen && fullscreenPromptSeen) {
+              composerExited = true
+              fullscreenPromptSeen = false
+            }
             altScreen = set
             leftAltScreen = !set
             if (!set) {
@@ -69,6 +76,7 @@ export function createCodexComposerReadyScanner(): {
         if (char === '\n' && row !== null) {
           row += 1
         } else if (char === '›' && (bracketedPaste || altScreen)) {
+          fullscreenPromptSeen ||= altScreen
           promptSeen = true
           promptRow = row
         } else if (char === '·' && promptRow !== null && row !== null && row > promptRow) {
@@ -82,6 +90,7 @@ export function createCodexComposerReadyScanner(): {
 
   return {
     observe: (data) => {
+      composerExited = false
       let scanned = 0
       for (const event of scanProgramStatus(data)) {
         if (event.type === 'report' && event.report.id === null && event.report.app === 'codex') {
@@ -111,6 +120,7 @@ export function createCodexComposerReadyScanner(): {
       // Older inline builds do not paint synchronized fullscreen frames.
       const legacyComposer = promptSeen && !leftAltScreen && (!altScreen || !sawSynchronizedFrame)
       return {
+        ...(composerExited ? { composerExited: true as const } : {}),
         ready: bracketedPaste && (reportedIdle || liveFullscreenComposer || legacyComposer)
       }
     }

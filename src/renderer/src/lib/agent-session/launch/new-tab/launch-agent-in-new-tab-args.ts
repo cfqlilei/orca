@@ -19,6 +19,8 @@ export type LaunchAgentInNewTabArgs = LaunchAgentInNewTabRequest & {
   focusIntent?: NativeChatComposerFocusIntent
   /** Tab group the user launched from; keeps split-group launches in that pane instead of the active group. */
   groupId?: string
+  /** 只有浏览器注释允许在新建远程 Codex 时持续等待。 */
+  browserAnnotation?: true
   /** Optional initial prompt; delivery depends on `promptDelivery` and the agent's prompt mode. */
   prompt?: string
   /** A surface the user already sees for this launch presents a preparation refusal, not a toast. */

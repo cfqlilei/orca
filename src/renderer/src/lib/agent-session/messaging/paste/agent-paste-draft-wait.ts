@@ -16,11 +16,26 @@ type DraftPty = { ptyId: string; ready: boolean; owner: RemotePtyOwner | undefin
 export async function waitForDraftPty(
   ptyId: string,
   timeoutMs: number,
-  readySignal: Parameters<typeof waitForAgentDraftInputReady>[2]
+  readySignal: Parameters<typeof waitForAgentDraftInputReady>[2],
+  pendingAnnotation?: AbortSignal
 ): Promise<DraftPty> {
   const owner = captureRemotePtyOwner(ptyId)
-  const ready = await waitForAgentDraftInputReady(ptyId, timeoutMs, readySignal, owner)
+  if (pendingAnnotation && !owner) {
+    return null
+  }
+  const ready = await waitForAgentDraftInputReady(
+    ptyId,
+    timeoutMs,
+    readySignal,
+    owner,
+    pendingAnnotation
+  )
   return ready === null ? null : { ptyId, ready, owner }
+}
+
+// 就绪到事务写入之间仍可能关闭窗格，写入前再核对本次绑定。
+export function isAgentDraftPtyBound(tabId: string, ptyId: string): boolean {
+  return useAppStore.getState().ptyIdsByTabId[tabId]?.includes(ptyId) === true
 }
 
 export function waitForAgentDraftInputReadyOnTab(args: {
@@ -29,9 +44,13 @@ export function waitForAgentDraftInputReadyOnTab(args: {
   readinessTimeoutMs: number
   readySignal: Parameters<typeof waitForAgentDraftInputReady>[2]
   launchPty?: Promise<string | null>
+  /** 仅远端浏览器注释可在绑定后持续等待。 */
+  pendingAnnotation?: AbortSignal
 }): Promise<DraftPty> {
   return new Promise((resolve) => {
     const readinessByPtyId = new Map<string, Promise<DraftPty>>()
+    const observation = args.pendingAnnotation ? new AbortController() : undefined
+    let boundPty: string | undefined
     let settled = false
     let spawnTimer: number | null = null
     let unsubscribeStore: (() => void) | null = null
@@ -43,15 +62,28 @@ export function waitForAgentDraftInputReadyOnTab(args: {
       if (spawnTimer !== null) {
         window.clearTimeout(spawnTimer)
       }
+      args.pendingAnnotation?.removeEventListener('abort', cancel)
       unsubscribeStore?.()
+      observation?.abort()
       resolve(result)
     }
+    const cancel = (): void => finish(null)
+    if (args.pendingAnnotation?.aborted) {
+      cancel()
+      return
+    }
+    args.pendingAnnotation?.addEventListener('abort', cancel, { once: true })
     const watchPty = (ptyId: string): Promise<DraftPty> => {
       const existing = readinessByPtyId.get(ptyId)
       if (existing) {
         return existing
       }
-      const readiness = waitForDraftPty(ptyId, args.readinessTimeoutMs, args.readySignal)
+      const readiness = waitForDraftPty(
+        ptyId,
+        args.readinessTimeoutMs,
+        args.readySignal,
+        observation?.signal
+      )
       readinessByPtyId.set(ptyId, readiness)
       return readiness
     }
@@ -62,11 +94,26 @@ export function waitForAgentDraftInputReadyOnTab(args: {
       if (spawnTimer !== null) {
         window.clearTimeout(spawnTimer)
       }
-      unsubscribeStore?.()
+      if (observation) {
+        boundPty = ptyId
+      } else {
+        unsubscribeStore?.()
+      }
       void watchPty(ptyId).then(finish)
     }
     const bindFromState = (state: ReturnType<typeof useAppStore.getState>): void => {
       const ptyIds = state.ptyIdsByTabId[args.tabId] ?? []
+      // 新建页签只能首次绑定到唯一终端。后续分屏不改投，原窗格消失则退订。
+      if (boundPty) {
+        if (!ptyIds.includes(boundPty)) {
+          finish(null)
+        }
+        return
+      }
+      if (observation && !args.launchPty && ptyIds.length > 1) {
+        finish(null)
+        return
+      }
       if (args.launchPty) {
         // Each pane's readiness attaches before its primary handler drains startup bytes.
         for (const ptyId of ptyIds) {
